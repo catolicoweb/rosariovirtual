@@ -33,14 +33,17 @@ import nacimientoJpg from './assets/Nacimiento.jpg'
 import presentacionTemploJpg from './assets/presentacion-templo.jpg'
 import perdidoHalladoTemploJpg from './assets/perdido-hallado-templo.jpg'
 import divinaMisericordiaJpg from './assets/DivinaMisericordia.jpg'
+import sieteDoloresJpg from './assets/virgen-dolorosa.jpg'
+import egiptoJpg from './assets/egipto.jpg'
 import divinaMisericordiaHuertoJpg from './assets/divinamicericordia-huerto.jpg'
 import divinaMisericordiaFlagelacionJpg from './assets/divinamicericordia-flagelacion.jpg'
 import divinaMisericordiaCoronacionJpg from './assets/divinamicericordia-coronacion.jpg'
 import divinaMisericordiaCruzCuestasJpg from './assets/divinamicericordia-cruzcuestas.jpg'
 import divinaMisericordiaCruzJpg from './assets/divinamicericordia-cruz.jpg'
 import { getMysteryOfDay, MYSTERIES, MYSTERY_NAMES, type MysteryId } from './data/mystery'
-import { steps } from './data/prayerSteps'
-import { AVE_MARIA_TEXT, AVE_MARIA_LATIN_TEXT, PATER_NOSTER_TEXT, GLORIA_LATIN_TEXT, SIGNUM_CRUCIS_PARAGRAPHS, CREDO_LATIN_PARAGRAPHS, OUR_FATHER_EN_TEXT, HAIL_MARY_EN_TEXT, GLORY_BE_EN_TEXT, SIGN_OF_CROSS_EN_PARAGRAPHS, APOSTLES_CREED_EN_PARAGRAPHS, ORATIO_FATIMAE_LATIN_TEXT, FATIMA_PRAYER_EN_TEXT } from './data/intencionesDelPapa'
+import { steps, stepsV2 } from './data/prayerSteps'
+import { resolveFlow, persistFlowAssignment } from './flow'
+import { AVE_MARIA_TEXT, AVE_MARIA_LATIN_TEXT, PADRE_NUESTRO_TEXT, PATER_NOSTER_TEXT, GLORIA_LATIN_TEXT, SIGNUM_CRUCIS_PARAGRAPHS, CREDO_LATIN_PARAGRAPHS, OUR_FATHER_EN_TEXT, HAIL_MARY_EN_TEXT, GLORY_BE_EN_TEXT, SIGN_OF_CROSS_EN_PARAGRAPHS, APOSTLES_CREED_EN_PARAGRAPHS, ORATIO_FATIMAE_LATIN_TEXT, FATIMA_PRAYER_EN_TEXT } from './data/intencionesDelPapa'
 import { letaniasVirgen } from './data/letaniasVirgen'
 import { letaniasVirgenEn } from './data/letaniasVirgenEn'
 import {
@@ -49,6 +52,53 @@ import {
   JOYFUL_1_EN_MEDITACIONES, JOYFUL_2_EN_MEDITACIONES, JOYFUL_3_EN_MEDITACIONES, JOYFUL_4_EN_MEDITACIONES, JOYFUL_5_EN_MEDITACIONES,
   LUMINOUS_1_EN_MEDITACIONES, LUMINOUS_2_EN_MEDITACIONES, LUMINOUS_3_EN_MEDITACIONES, LUMINOUS_4_EN_MEDITACIONES, LUMINOUS_5_EN_MEDITACIONES,
 } from './data/meditacionesEn'
+
+const REZA_SD_TEXT = 'Amada Madre María, cuyo Corazón sufrió más de lo soportable por nosotros, enséñanos a sufrir contigo y con amor, y a aceptar todos los sufrimientos que Dios considere necesario enviarnos. Suframos, y que nuestro sufrimiento sólo lo conozca Dios, como el tuyo y el de Jesús. No permitas que mostremos nuestro sufrimiento al mundo, para que importe más y sirva para expiar los pecados del mundo. Tú, Madre, que sufriste con el Salvador del mundo, te ofrecemos nuestro sufrimiento, y el sufrimiento del mundo, porque somos tus hijos. Une esos dolores a los tuyos y a los del Señor Jesucristo, y luego ofrécelos a Dios Padre. Eres una Madre más grande que todo.'
+
+const SIETE_DOLORES_DATA = [
+  {
+    titulo: 'La Profecía de Simeón',
+    cita: 'Lc 2, 34-35',
+    meditacion: 'Simeón los bendijo y dijo a María, su madre: «He aquí que este niño está destinado a la caída y al levantamiento de muchos en Israel, y a ser un signo que será contradicho (y a ti mismo te atravesará una espada) para que se revelen los pensamientos de muchos corazones».',
+    oracion: 'Virgen María: por las lágrimas que derramaste y el dolor que sentiste cuando Simeón te anunció que una espada de dolor atravesaría tu alma por los sufrimientos de Jesús, y en cierto modo, te manifestó que tu participación en nuestra redención como corredentora sería a base de sufrimiento; te acompañamos en este dolor. Y, por los méritos del mismo, haz que seamos dignos hijos tuyos y sepamos imitar tus virtudes.',
+  },
+  {
+    titulo: 'La Huida a Egipto',
+    cita: 'Mt 2, 13-14',
+    meditacion: '"Levántate, toma contigo al niño y a su madre y huye a Egipto; quédate allí hasta que yo te avise, porque Herodes va a buscar al niño para matarlo." Él se levantó, tomó consigo al niño y a su madre, de noche, y se retiró a Egipto.',
+    oracion: 'Virgen María: por las lágrimas que derramaste y el dolor que sentiste cuando tuviste que huir precipitadamente tan lejos, pasando grandes sufrimientos, sobre todo al ser tu Hijo tan pequeño; que ya al poco de nacer, era perseguido de muerte el que precisamente había venido a traernos vida eterna; te acompañamos en este dolor. Y, por los méritos del mismo, haz que sepamos huir siempre de las tentaciones del demonio.',
+  },
+  {
+    titulo: 'La Pérdida del Niño Jesús en el Templo',
+    cita: 'Lc 2, 43-45',
+    meditacion: 'Al regresar ellos, el niño Jesús se quedó en Jerusalén sin que se dieran cuenta sus padres. Creyendo que estaba en la caravana, caminaron una jornada; y se pusieron a buscarlo entre los parientes y conocidos. Al no encontrarlo, volvieron a Jerusalén en su busca.',
+    oracion: 'Virgen María: por las lágrimas que derramaste y el dolor que sentiste al perder a tu Hijo; tres días buscándolo angustiada; pensando qué le habría podido ocurrir en una edad en que todavía dependía de tu cuidado y de San José; te acompañamos en este dolor. Y, por los méritos del mismo, haz que los jóvenes no se pierdan por malos caminos.',
+  },
+  {
+    titulo: 'El Encuentro de María con Jesús en el Calvario',
+    cita: 'Lc 23, 27-28',
+    meditacion: 'Le seguía una gran multitud del pueblo y de mujeres que se golpeaban el pecho y lo lloraban. Jesús se volvió hacia ellas y les dijo: "Hijas de Jerusalén, no lloréis por mí; llorad más bien por vosotras y por vuestros hijos."',
+    oracion: REZA_SD_TEXT,
+  },
+  {
+    titulo: 'María al pie de la Cruz',
+    cita: 'Jn 19, 25-27',
+    meditacion: 'Junto a la cruz de Jesús estaban su madre, y la hermana de su madre, y María Magdalena. Jesús, al ver a su madre y junto a ella al discípulo a quien amaba, dijo a su madre: "Mujer, ahí tienes a tu hijo." Luego dijo al discípulo: "Ahí tienes a tu madre."',
+    oracion: REZA_SD_TEXT,
+  },
+  {
+    titulo: 'Jesús bajado de la Cruz',
+    cita: 'Jn 19, 32-34',
+    meditacion: 'Llegaron a Jesús y, viendo que ya había muerto, no le quebraron las piernas, sino que uno de los soldados le atravesó el costado con una lanza, y al instante brotó sangre y agua. El que lo vio da testimonio, y su testimonio es verdadero.',
+    oracion: REZA_SD_TEXT,
+  },
+  {
+    titulo: 'El Entierro de Jesús',
+    cita: 'Jn 19, 41-42',
+    meditacion: 'Había un huerto en el lugar donde le habían crucificado, y en el huerto un sepulcro nuevo en el que todavía no habían puesto a nadie. Allí, pues, depositaron a Jesús, por ser el día de la Preparación de los judíos y porque el sepulcro estaba cerca.',
+    oracion: REZA_SD_TEXT,
+  },
+]
 
 const PRIMER_MISTERIO_MEDITACIONES = [
   '“En verdad os digo, quedaréis tristes, pero vuestra tristeza se volverá en gozo.”',
@@ -349,20 +399,27 @@ type Screen =
   | { kind: 'splash' }
   | { kind: 'step'; stepIndex: number; sequenceIndex: number }
   | { kind: 'done' }
-  | { kind: 'standalone'; prayerId: 'letanias' | 'salve' | 'divina-misericordia'; stepIndex: number }
+  | { kind: 'standalone'; prayerId: 'letanias' | 'salve' | 'divina-misericordia' | 'siete-dolores'; stepIndex: number }
 
 export default function App() {
   const [mystery, setMystery] = useState(() => getMysteryOfDay())
   const [isManuallySelected, setIsManuallySelected] = useState(false)
 
+  // Resolved once per session; drives both the step list and the flow_version param.
+  const flowResolution = useMemo(() => resolveFlow(), [])
+  const flowVersion = flowResolution.version
+
   const activeSteps = useMemo(() => {
-    // All mystery types now have full support
-    return steps
-  }, [])
+    // v2 trims the opening to a single step; the rest of the flow is shared.
+    return flowVersion === 'v2' ? stepsV2 : steps
+  }, [flowVersion])
 
   const [screen, setScreen] = useState<Screen>(() => {
     if (typeof window !== 'undefined' && window.location.pathname.endsWith('/divinamisericordia')) {
       return { kind: 'standalone', prayerId: 'divina-misericordia', stepIndex: 0 }
+    }
+    if (typeof window !== 'undefined' && window.location.pathname.endsWith('/sietedolores')) {
+      return { kind: 'standalone', prayerId: 'siete-dolores', stepIndex: 0 }
     }
     return { kind: 'splash' }
   })
@@ -376,9 +433,16 @@ export default function App() {
   const abandonInfoRef = useRef<{ step: string; mystery: string } | null>(null)
   // Analytics: prevents rosary_abandon from firing more than once per attempt
   const abandonFiredRef = useRef<boolean>(false)
+  // Analytics: true between rosary_start and rosary_complete — abandon only fires
+  // for a genuine in-progress attempt (never for standalone reading or post-complete)
+  const attemptActiveRef = useRef<boolean>(false)
+  // Analytics: step reported by the last rosary_abandon, reused by rosary_resume
+  const abandonedStepRef = useRef<string | null>(null)
+  // Analytics: one-shot guard so rosary_resume fires at most once per abandon
+  const resumeFiredRef = useRef<boolean>(false)
   // Analytics: timestamp (ms) when the current rosary attempt started
   const rosaryStartTimeRef = useRef<number | null>(null)
-  // Analytics: type of the active rosary ('santo_rosario' | 'coronilla')
+  // Analytics: type of the active rosary ('santo_rosario' | 'coronilla' | 'siete_dolores' | 'letanias')
   const rosaryTypeRef = useRef<string | null>(null)
   const [showPrayerExpanded, setShowPrayerExpanded] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
@@ -500,27 +564,30 @@ export default function App() {
   const [menuSettingsOpen, setMenuSettingsOpen] = useState(true)
 
   useEffect(() => {
-    if (
-      screen.kind === 'standalone' &&
-      screen.prayerId === 'divina-misericordia'
-    ) {
+    if (screen.kind === 'standalone' && screen.prayerId === 'divina-misericordia') {
       document.title = 'Coronilla de la Divina Misericordia - Rosario Virtual'
+    } else if (screen.kind === 'standalone' && screen.prayerId === 'siete-dolores') {
+      document.title = 'Rosario de los Siete Dolores - Rosario Virtual'
     } else {
       document.title = 'Rosario Virtual - Reza el Rosario y la Coronilla de la Divina Misericordia'
     }
   }, [screen])
 
   useEffect(() => {
-    const isDivinaMisericordia =
-      screen.kind === 'standalone' && screen.prayerId === 'divina-misericordia'
+    const isDivinaMisericordia = screen.kind === 'standalone' && screen.prayerId === 'divina-misericordia'
+    const isSieteDolores = screen.kind === 'standalone' && screen.prayerId === 'siete-dolores'
     const currentPath = window.location.pathname
     const onDivinaPath = currentPath.endsWith('/divinamisericordia')
+    const onSieteDoloresPath = currentPath.endsWith('/sietedolores')
 
     if (isDivinaMisericordia && !onDivinaPath) {
-      const base = currentPath.replace(/\/$/, '')
+      const base = currentPath.replace(/\/$/, '').replace(/\/sietedolores$/, '')
       window.history.pushState(null, '', `${base}/divinamisericordia`)
-    } else if (!isDivinaMisericordia && onDivinaPath) {
-      const base = currentPath.replace(/\/divinamisericordia$/, '') || '/'
+    } else if (isSieteDolores && !onSieteDoloresPath) {
+      const base = currentPath.replace(/\/$/, '').replace(/\/divinamisericordia$/, '')
+      window.history.pushState(null, '', `${base}/sietedolores`)
+    } else if (!isDivinaMisericordia && !isSieteDolores && (onDivinaPath || onSieteDoloresPath)) {
+      const base = currentPath.replace(/\/divinamisericordia$/, '').replace(/\/sietedolores$/, '') || '/'
       window.history.pushState(null, '', base)
     }
   }, [screen])
@@ -529,12 +596,27 @@ export default function App() {
     const handler = () => {
       if (window.location.pathname.endsWith('/divinamisericordia')) {
         setScreen({ kind: 'standalone', prayerId: 'divina-misericordia', stepIndex: 0 })
+      } else if (window.location.pathname.endsWith('/sietedolores')) {
+        setScreen({ kind: 'standalone', prayerId: 'siete-dolores', stepIndex: 0 })
       } else {
         setScreen({ kind: 'splash' })
       }
     }
     window.addEventListener('popstate', handler)
     return () => window.removeEventListener('popstate', handler)
+  }, [])
+
+  // Analytics: a direct deep link to /divinamisericordia or /sietedolores sets the
+  // screen via useState (not navigate), so it never fired rosary_start. Emit it once
+  // on mount so these landings are counted like any other attempt and their abandons
+  // line up with a start.
+  useEffect(() => {
+    if (screen.kind === 'standalone' && screen.prayerId === 'divina-misericordia') {
+      startAttempt('coronilla')
+    } else if (screen.kind === 'standalone' && screen.prayerId === 'siete-dolores') {
+      startAttempt('siete_dolores')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Analytics: keep the latest in-progress location so the abandon handler can report it
@@ -563,17 +645,26 @@ export default function App() {
   //
   // Strategy:
   //   • pagehide  — fires on real navigation/tab close; send immediately.
-  //   • visibilitychange (debounced 15 s) — catches WebView suspensions where pagehide
-  //     never fires; the 15-second delay filters out brief switches.
+  //   • visibilitychange (debounced 60 s) — catches WebView suspensions where pagehide
+  //     never fires; the 60-second delay filters out brief switches and reflective
+  //     pauses. If the user returns before 60 s, the timer is cancelled (no abandon).
+  //   • attemptActiveRef — abandon only fires for a genuine in-progress attempt
+  //     (set by rosary_start, cleared by rosary_complete); never post-complete or
+  //     while just reading a standalone prayer.
   //   • abandonFiredRef — one-shot guard, reset only when a new rosary_start fires.
+  //   • rosary_resume — if the user comes back after an abandon was already sent,
+  //     emit a resume with the same step so false abandons can be netted out.
   useEffect(() => {
     let debounceTimer: number | null = null
 
     function fireAbandon() {
+      if (!attemptActiveRef.current) return
       if (abandonFiredRef.current) return
       const info = abandonInfoRef.current
       if (!info) return
       abandonFiredRef.current = true
+      abandonedStepRef.current = info.step
+      resumeFiredRef.current = false
       const startTime = rosaryStartTimeRef.current
       const sessionDuration = startTime !== null
         ? Math.floor((Date.now() - startTime) / 1000)
@@ -581,8 +672,17 @@ export default function App() {
       trackEvent('rosary_abandon', {
         rosary_abandon_step: info.step,
         mystery_name: info.mystery,
-        rosary_type: rosaryTypeRef.current ?? 'unknown',
         session_duration_at_abandon: sessionDuration,
+        language: idiomaRef.current,
+      })
+    }
+
+    function fireResumeIfNeeded() {
+      if (!abandonFiredRef.current || resumeFiredRef.current) return
+      resumeFiredRef.current = true
+      trackEvent('rosary_resume', {
+        rosary_abandon_step: abandonedStepRef.current ?? abandonInfoRef.current?.step ?? 'unknown',
+        mystery_name: abandonInfoRef.current?.mystery ?? 'unknown',
         language: idiomaRef.current,
       })
     }
@@ -594,9 +694,10 @@ export default function App() {
 
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
-        debounceTimer = window.setTimeout(fireAbandon, 15_000)
+        debounceTimer = window.setTimeout(fireAbandon, 60_000)
       } else {
         if (debounceTimer !== null) { window.clearTimeout(debounceTimer); debounceTimer = null }
+        fireResumeIfNeeded()
       }
     }
 
@@ -607,18 +708,63 @@ export default function App() {
       document.removeEventListener('visibilitychange', onVisibility)
       if (debounceTimer !== null) window.clearTimeout(debounceTimer)
     }
+    // Mount-once listener setup; trackEvent is a stable closure over refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   function trackEvent(name: string, params: Record<string, string | number>) {
     if (name === 'rosary_complete') {
+      attemptActiveRef.current = false
       try { localStorage.removeItem('rv_rosary_in_progress') } catch { /* noop */ }
     }
+    // Centralized params on every rezo event. Spreading params last lets a caller
+    // override the defaults (e.g. rosary_start passes its own rosary_type).
+    const enriched = {
+      flow_version: flowVersion,
+      rosary_type: rosaryTypeRef.current ?? 'unknown',
+      ...params,
+    }
     if (typeof gtag === 'function') {
-      gtag('event', name, params)
+      gtag('event', name, enriched)
     }
   }
 
   const beadsModel = (() => {
+    if (
+      screen.kind === 'standalone' &&
+      screen.prayerId === 'siete-dolores' &&
+      screen.stepIndex >= 2 && screen.stepIndex <= 4
+    ) {
+      const beadKinds: Array<'large' | 'normal'> = ['normal', 'normal', 'normal']
+      return {
+        total: 3,
+        completed: screen.stepIndex - 2,
+        currentIndex: screen.stepIndex - 2,
+        beadKinds,
+      }
+    }
+
+    if (
+      screen.kind === 'standalone' &&
+      screen.prayerId === 'siete-dolores' &&
+      screen.stepIndex >= 6 && screen.stepIndex <= 82
+    ) {
+      const prayerInDolor = (screen.stepIndex - 6) % 11
+      if (prayerInDolor >= 2 && prayerInDolor <= 9) {
+        const beadInDolor = prayerInDolor - 2
+        const beadKinds: Array<'large' | 'normal'> = [
+          'large',
+          ...Array.from({ length: 7 }, (): 'normal' => 'normal'),
+        ]
+        return {
+          total: beadKinds.length,
+          completed: beadInDolor,
+          currentIndex: beadInDolor,
+          beadKinds,
+        }
+      }
+    }
+
     if (
       screen.kind === 'standalone' &&
       screen.prayerId === 'divina-misericordia' &&
@@ -697,7 +843,9 @@ export default function App() {
           ? letaniasVirgen.items.length - 1
           : prev.prayerId === 'divina-misericordia'
             ? 63
-            : 5
+            : prev.prayerId === 'siete-dolores'
+              ? 86
+              : 5
       if (prev.prayerId === 'divina-misericordia') {
         const completedDecadeEnds = [14, 25, 36, 47, 58]
         if (completedDecadeEnds.includes(prev.stepIndex)) {
@@ -705,9 +853,19 @@ export default function App() {
           trackEvent('rosary_progress', { step_number: decadeNumber, mystery_name: 'Coronilla de la Divina Misericordia' })
         }
       }
+      if (prev.prayerId === 'siete-dolores') {
+        const completedDolorEnds = [16, 27, 38, 49, 60, 71, 82]
+        if (completedDolorEnds.includes(prev.stepIndex)) {
+          const dolorNumber = completedDolorEnds.indexOf(prev.stepIndex) + 1
+          trackEvent('rosary_progress', { step_number: dolorNumber, mystery_name: 'Rosario de los Siete Dolores' })
+        }
+      }
       if (prev.stepIndex >= maxIndex) {
         if (prev.prayerId === 'divina-misericordia') {
           trackEvent('rosary_complete', { type: 'coronilla', mystery_name: 'Coronilla de la Divina Misericordia' })
+        }
+        if (prev.prayerId === 'siete-dolores') {
+          trackEvent('rosary_complete', { type: 'siete_dolores', mystery_name: 'Rosario de los Siete Dolores' })
         }
         return { kind: 'splash' }
       }
@@ -772,40 +930,54 @@ export default function App() {
     return { kind: 'step', stepIndex: prevStepIndex, sequenceIndex: 0 }
   }
 
+  // Analytics: begin a tracked rosary attempt and emit rosary_start. Used from
+  // navigate() (splash → prayer) and from the URL-landing effect below, so a
+  // deep link to /divinamisericordia or /sietedolores is counted like any start.
+  function startAttempt(type: 'santo_rosario' | 'coronilla' | 'siete_dolores') {
+    abandonFiredRef.current = false
+    resumeFiredRef.current = false
+    abandonedStepRef.current = null
+    attemptActiveRef.current = true
+    rosaryStartTimeRef.current = Date.now()
+    rosaryTypeRef.current = type
+
+    // A/B: lock in the bucket the first time this person actually starts a rezo.
+    if (flowResolution.persistOnStart) persistFlowAssignment(flowVersion)
+
+    const isReconnected = (() => {
+      try { return localStorage.getItem('rv_rosary_in_progress') === '1' } catch { return false }
+    })()
+    try { localStorage.setItem('rv_rosary_in_progress', '1') } catch { /* noop */ }
+
+    const mysteryName =
+      type === 'coronilla' ? 'Coronilla de la Divina Misericordia'
+        : type === 'siete_dolores' ? 'Rosario de los Siete Dolores'
+          : mystery.label
+
+    trackEvent('rosary_start', {
+      type,
+      rosary_type: type,
+      mystery_name: mysteryName,
+      is_reconnected: isReconnected ? 1 : 0,
+      language: idiomaRef.current,
+    })
+  }
+
   function navigate(next: Screen) {
     if (pendingRef.current || isFadingOut) return
 
     if (screen.kind === 'splash') {
       firedMilestonesRef.current.clear()
       includedLitanyRef.current = false
-      if (next.kind === 'step' || (next.kind === 'standalone' && next.prayerId === 'divina-misericordia')) {
-        abandonFiredRef.current = false
-        rosaryStartTimeRef.current = Date.now()
-
-        const isReconnected = (() => {
-          try { return localStorage.getItem('rv_rosary_in_progress') === '1' } catch { return false }
-        })()
-        try { localStorage.setItem('rv_rosary_in_progress', '1') } catch { /* noop */ }
-
-        if (next.kind === 'step') {
-          rosaryTypeRef.current = 'santo_rosario'
-          trackEvent('rosary_start', {
-            type: 'santo_rosario',
-            rosary_type: 'santo_rosario',
-            mystery_name: mystery.label,
-            is_reconnected: isReconnected ? 1 : 0,
-            language: idioma,
-          })
-        } else {
-          rosaryTypeRef.current = 'coronilla'
-          trackEvent('rosary_start', {
-            type: 'coronilla',
-            rosary_type: 'coronilla',
-            mystery_name: 'Coronilla de la Divina Misericordia',
-            is_reconnected: isReconnected ? 1 : 0,
-            language: idioma,
-          })
-        }
+      if (next.kind === 'step') {
+        startAttempt('santo_rosario')
+      } else if (next.kind === 'standalone' && next.prayerId === 'divina-misericordia') {
+        startAttempt('coronilla')
+      } else if (next.kind === 'standalone' && next.prayerId === 'siete-dolores') {
+        startAttempt('siete_dolores')
+      } else if (next.kind === 'standalone' && next.prayerId === 'letanias') {
+        rosaryTypeRef.current = 'letanias'
+        trackEvent('litany_start', { litany_source: 'menu' })
       }
     }
 
@@ -817,20 +989,38 @@ export default function App() {
         firedMilestonesRef.current.add(key)
         trackEvent(name, params)
       }
-      if (nextId === 'la-salve') {
+      if (nextId === 'primer-misterio') {
+        // Opening just finished, before the 1st mystery (v1: inicio + Credo +
+        // intenciones; v2: the single inicio step). step_number:0 separates
+        // "lost in the opening" from "lost in the first decade" in the funnel.
+        fireOnce('initial-prayers', 'rosary_progress', { step_number: 0, mystery_name: mystery.label })
+      } else if (nextId === 'la-salve') {
         // The 5th mystery just finished — the meaningful "prayed the rosary" milestone
         fireOnce('mysteries', 'rosary_mysteries_complete', { mystery_name: mystery.label })
       } else if (nextId === 'antes-de-finalizar') {
         fireOnce('closing', 'rosary_reached_closing', { mystery_name: mystery.label })
+        // v2: the rosary counts as complete right after the Salve, before the final
+        // screen — so the litany choice (made here) can't change whether it completed.
+        if (flowVersion === 'v2') {
+          fireOnce('complete', 'rosary_complete', {
+            type: 'santo_rosario',
+            mystery_name: mystery.label,
+          })
+        }
       } else if (nextId === 'letanias') {
         includedLitanyRef.current = true
         fireOnce('litany', 'rosary_closing_choice', { choice: 'litania', mystery_name: mystery.label })
+        fireOnce('litany-start', 'litany_start', { litany_source: 'rosario', mystery_name: mystery.label })
       } else if (nextId === 'cierre-final') {
-        fireOnce('complete', 'rosary_complete', {
-          type: 'santo_rosario',
-          mystery_name: mystery.label,
-          included_litany: includedLitanyRef.current ? 'yes' : 'no',
-        })
+        // v1: the rosary completes at the very end, after the litany choice.
+        // v2 already fired complete at 'antes-de-finalizar', so skip it here.
+        if (flowVersion === 'v1') {
+          fireOnce('complete', 'rosary_complete', {
+            type: 'santo_rosario',
+            mystery_name: mystery.label,
+            included_litany: includedLitanyRef.current ? 'yes' : 'no',
+          })
+        }
       }
     }
 
@@ -1077,6 +1267,52 @@ export default function App() {
     return { loop, medal, tail, cross }
   })()
 
+  // Fill model for the Seven Sorrows chaplet.
+  // 7 dolores × 8 beads (1 PN + 7 AM) = 56 → capped at 55 (last dolor has 7 AM).
+  // Large beads every 8th position (i % 8 === 0) = the Padre Nuestro of each dolor.
+  const sdModel = (() => {
+    const loop: BeadState[] = Array(55).fill('todo')
+    let cross: BeadState = 'todo'
+    const tail: BeadState[] = ['todo', 'todo', 'todo', 'todo']
+    let medal: BeadState = 'todo'
+
+    if (screen.kind === 'standalone' && screen.prayerId === 'siete-dolores') {
+      const si = screen.stepIndex
+      if (si >= 1) cross = 'done'
+      if (si >= 3) tail[2] = 'done'
+      if (si >= 4) tail[1] = 'done'
+      if (si >= 5) tail[0] = 'done'
+      if (si >= 6) medal = 'done'
+
+      if (si >= 83) {
+        loop.fill('done')
+        medal = 'done'
+        tail[0] = tail[1] = tail[2] = 'done'
+      } else if (si >= 6 && si <= 82) {
+        const dolorIdx = Math.floor((si - 6) / 11)
+        const prayerInDolor = (si - 6) % 11
+
+        // Mark all completed dolores as done
+        for (let k = 0; k < Math.min(dolorIdx * 8, 55); k++) loop[k] = 'done'
+
+        const base = dolorIdx * 8
+        if (prayerInDolor <= 2) {
+          // scripture, reza, padre nuestro → large bead active
+          if (base < 55) loop[base] = 'active'
+        } else if (prayerInDolor >= 3 && prayerInDolor <= 9) {
+          if (base < 55) loop[base] = 'done'
+          const aveBead = base + (prayerInDolor - 2)
+          for (let k = base + 1; k < aveBead && k < 55; k++) loop[k] = 'done'
+          if (aveBead < 55) loop[aveBead] = 'active'
+        } else {
+          for (let k = base; k < Math.min(base + 8, 55); k++) loop[k] = 'done'
+        }
+      }
+    }
+
+    return { loop, medal, tail, cross }
+  })()
+
   const coverImgSrc = {
     gloriosos: misteriosGloriososJpg,
     dolorosos: misteriosDolorososJpg,
@@ -1113,6 +1349,13 @@ export default function App() {
       screen.kind === 'standalone' &&
       screen.prayerId === 'divina-misericordia' &&
       screen.stepIndex === 63
+    ) {
+      return { label: labelFinish, onClick: advance }
+    }
+    if (
+      screen.kind === 'standalone' &&
+      screen.prayerId === 'siete-dolores' &&
+      screen.stepIndex === 86
     ) {
       return { label: labelFinish, onClick: advance }
     }
@@ -1710,6 +1953,222 @@ export default function App() {
             </button>
             <span className="text-[13px] text-[var(--rv-ink-muted)]">
               {t('o hacé click · espacio', 'or click anywhere · space')}
+            </span>
+          </div>
+        </div>
+      )
+    })() : null}
+
+    {/* ── Desktop Siete Dolores Layout (3 columns) ─────────────── */}
+    {screen.kind === 'standalone' && screen.prayerId === 'siete-dolores' ? (() => {
+      const si = screen.stepIndex
+      const dolorNums = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII']
+      const dolorOrdinales = ['Primer', 'Segundo', 'Tercer', 'Cuarto', 'Quinto', 'Sexto', 'Séptimo']
+      const sdImages = [
+        presentacionTemploJpg,
+        egiptoJpg,
+        perdidoHalladoTemploJpg,
+        cruzACuestasJpg,
+        crucifixionJpg,
+        crucifixionJpg,
+        crucifixionJpg,
+      ]
+
+      let sdSectionLabel = 'Inicio'
+      let sdTitle = ''
+      let sdParas: string[] = []
+      let sdNote: string | null = null
+      let sdCita: string | null = null
+      let sdResponse: string | null = null
+      let sdImage = sieteDoloresJpg
+
+      if (si === 0) {
+        sdTitle = 'Rosario de los Siete Dolores'
+        sdParas = ['Por la señal de la Santa Cruz, de nuestros enemigos, líbranos Señor, Dios nuestro.', 'En el nombre del Padre, del Hijo y del Espíritu Santo. Amén.']
+      } else if (si === 1) {
+        sdTitle = 'Oración Inicial'
+        sdParas = [
+          'Dios mío, te ofrezco esta corona de los dolores principales de María, para mayor gloria vuestra, y para venerar a María Santísima, meditando y compartiendo en Ella sus dolores. Alcánzame la gracia del perdón de mis culpas y una verdadera disposición para obtener las gracias prometidas a los que se ocupan en este santo ejercicio.',
+        ]
+      } else if (si === 2) {
+        sdTitle = 'Acto de Contrición'
+        sdParas = ['Señor mío, Jesucristo, me arrepiento profundamente de todos mis pecados. Humildemente suplico tu perdón y por medio de tu gracia concédeme ser verdaderamente merecedor de tu amor, por los méritos de tu Pasión y Muerte y por los dolores de tu Madre santísima.']
+      } else if (si >= 3 && si <= 5) {
+        sdTitle = 'Ave María'
+        sdNote = `${si - 2}/3`
+        sdParas = [AVE_MARIA_TEXT]
+      } else if (si >= 6 && si <= 82) {
+        const dolorIdx = Math.floor((si - 6) / 11)
+        const prayerInDolor = (si - 6) % 11
+        const dolor = SIETE_DOLORES_DATA[dolorIdx]
+        sdImage = sdImages[dolorIdx]
+        sdSectionLabel = `${dolorNums[dolorIdx]}° Dolor`
+        if (prayerInDolor === 0) {
+          sdTitle = dolor.titulo
+          sdCita = dolor.cita
+          sdParas = [dolor.meditacion]
+        } else if (prayerInDolor === 1) {
+          sdTitle = `Oración ${dolorOrdinales[dolorIdx]} Dolor`
+          sdParas = [dolor.oracion]
+        } else if (prayerInDolor === 2) {
+          sdTitle = 'Padre Nuestro'
+          sdNote = dolor.titulo
+          sdParas = [latinPrayers ? PATER_NOSTER_TEXT : PADRE_NUESTRO_TEXT]
+        } else if (prayerInDolor >= 3 && prayerInDolor <= 9) {
+          sdTitle = 'Ave María'
+          sdNote = `${prayerInDolor - 2}/7`
+          sdParas = [AVE_MARIA_TEXT]
+        } else {
+          sdTitle = 'Invocación'
+          sdParas = ['Corazón doloroso, Inmaculado y Dulcísimo de María.']
+          sdResponse = 'R/ Ruega por nosotros.'
+        }
+      } else if (si === 83) {
+        sdSectionLabel = 'Cierre'
+        sdTitle = 'Oración Final'
+        sdParas = ['Reina de los Mártires, cuyo corazón fue atravesado por la espada del dolor, por los dolores que sufriste en la tierra y por los méritos de los sufrimientos de tu Hijo, alcánzanos una contrición profunda de nuestras culpas, la perseverancia en el bien y la gracia de una muerte santa.']
+      } else {
+        sdSectionLabel = 'Cierre'
+        sdTitle = 'Jaculatoria'
+        sdNote = `${si - 83}/3`
+        sdParas = ['María, que fuiste concebida sin pecado y sufriste por nosotros, ruega por nosotros.']
+      }
+
+      const sdMenuSections = [
+        { label: 'Inicio', num: null as string | null, range: [0, 5] as [number, number] },
+        { label: SIETE_DOLORES_DATA[0].titulo, num: 'I', range: [6, 16] as [number, number] },
+        { label: SIETE_DOLORES_DATA[1].titulo, num: 'II', range: [17, 27] as [number, number] },
+        { label: SIETE_DOLORES_DATA[2].titulo, num: 'III', range: [28, 38] as [number, number] },
+        { label: SIETE_DOLORES_DATA[3].titulo, num: 'IV', range: [39, 49] as [number, number] },
+        { label: SIETE_DOLORES_DATA[4].titulo, num: 'V', range: [50, 60] as [number, number] },
+        { label: SIETE_DOLORES_DATA[5].titulo, num: 'VI', range: [61, 71] as [number, number] },
+        { label: SIETE_DOLORES_DATA[6].titulo, num: 'VII', range: [72, 82] as [number, number] },
+        { label: 'Cierre', num: null as string | null, range: [83, 86] as [number, number] },
+      ]
+
+      return (
+        <div className="fixed inset-0 z-30 hidden flex-col bg-[var(--rv-paper)] md:flex">
+          {/* Top bar */}
+          <div className="flex flex-shrink-0 items-center justify-between border-b border-[var(--rv-border)] px-8 py-3">
+            <div className="flex items-center gap-3">
+              <span className="text-[20px] font-semibold text-[#b2985f]">Rosario Virtual</span>
+              <span className="text-[var(--rv-border)]">|</span>
+              <span className="text-[20px] text-[var(--rv-ink-muted)]">Rosario de los Siete Dolores</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setGlobalMenuOpen(true)}
+              className="border border-[var(--rv-ink)] px-4 py-1 text-[11px] font-semibold uppercase tracking-[0.10em] hover:bg-[rgba(26,26,26,0.05)]"
+            >
+              Menú
+            </button>
+          </div>
+
+          <div className="flex flex-1 overflow-hidden">
+            {/* Col 1: image + section nav */}
+            <div className="flex w-[340px] flex-shrink-0 flex-col overflow-y-auto border-r border-[var(--rv-border)]">
+              <div className="p-6 pb-4">
+                <img
+                  src={sdImage}
+                  alt=""
+                  draggable={false}
+                  className="w-full rounded border border-[var(--rv-border)] bg-white/40 object-cover"
+                  style={{ maxHeight: '380px', objectPosition: 'center top' }}
+                />
+              </div>
+              <div className="mt-2 flex-1 px-8 pb-6">
+                {sdMenuSections.map((section, i) => {
+                  const isCurrent = si >= section.range[0] && si <= section.range[1]
+                  const isDone = si > section.range[1]
+                  return (
+                    <div
+                      key={i}
+                      className={`flex items-start gap-3 border-l-2 py-2 pl-3 ${isCurrent ? 'border-[#b2985f]' : 'border-transparent'}`}
+                    >
+                      {section.num ? (
+                        <span className="w-8 flex-shrink-0 text-[13px] text-[#b2985f]">{section.num}</span>
+                      ) : (
+                        <span className="w-8 flex-shrink-0" />
+                      )}
+                      <span className={`text-[16px] leading-snug ${isCurrent ? 'font-semibold text-[var(--rv-ink)]' : 'text-[var(--rv-ink-muted)]'}`}>
+                        {section.label}
+                        {isDone ? <span className="ml-1 text-[#b2985f]">✓</span> : null}
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Col 2: prayer text */}
+            <div
+              className="flex flex-1 flex-col justify-center overflow-y-auto px-16 py-10 cursor-pointer"
+              onClick={advance}
+            >
+              <motion.div
+                key={`sd-${si}`}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: isFadingOut ? 0 : 1, y: isFadingOut ? -8 : 0 }}
+                transition={{ duration: isFadingOut ? 0.3 : 0.2, ease: 'easeOut' }}
+                className="max-w-2xl"
+              >
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--rv-ink-muted)]">
+                  {sdSectionLabel}
+                </p>
+                <h2 className={`text-[42px] font-medium leading-tight ${sdCita || sdNote ? 'mb-2' : 'mb-6'}`}>{sdTitle}</h2>
+                {sdCita ? (
+                  <p className="mb-6 text-[15px] text-[var(--rv-rubric)]">{sdCita}</p>
+                ) : sdNote ? (
+                  <p className="mb-4 text-[15px] font-semibold text-[var(--rv-rubric)]">{sdNote}</p>
+                ) : null}
+                <hr className="mb-8 border-[var(--rv-border)]" />
+                {sdParas.map((p, i) => (
+                  <p key={i} className={`mb-5 whitespace-pre-line text-justify text-[20px] leading-relaxed${si >= 6 && si <= 82 && (si - 6) % 11 === 0 ? ' italic' : ''}`}>
+                    {p}
+                  </p>
+                ))}
+                {sdResponse ? (
+                  <p className="text-[20px] leading-relaxed text-[var(--rv-rubric)]">{sdResponse}</p>
+                ) : null}
+              </motion.div>
+            </div>
+
+            {/* Col 3: rosary bead progress graphic */}
+            <div className="flex w-[480px] flex-shrink-0 flex-col overflow-y-auto border-l border-[var(--rv-border)] px-10 py-8">
+              <RosaryProgress
+                loop={sdModel.loop}
+                medal={sdModel.medal}
+                tail={sdModel.tail}
+                cross={sdModel.cross}
+                onAdvance={advance}
+                onBack={() => navigate(computePrev(screen))}
+                centerEyebrow={si >= 6 && si <= 82 ? `${dolorNums[Math.floor((si - 6) / 11)]}° Dolor` : 'Siete Dolores'}
+                centerLabel={si >= 6 && si <= 82 ? SIETE_DOLORES_DATA[Math.floor((si - 6) / 11)].titulo : undefined}
+                largeBeadStep={8}
+                showOurFather={false}
+                showMedal={false}
+              />
+            </div>
+          </div>
+
+          {/* Bottom navigation */}
+          <div className="flex flex-shrink-0 items-center gap-5 border-t border-[var(--rv-border)] px-16 py-5">
+            <button
+              type="button"
+              onClick={() => navigate(computePrev(screen))}
+              className="flex items-center gap-2 border border-[var(--rv-border)] px-5 py-2.5 text-[12px] font-semibold uppercase tracking-[0.10em] hover:bg-[rgba(26,26,26,0.05)]"
+            >
+              ← Anterior
+            </button>
+            <button
+              type="button"
+              onClick={advance}
+              className="flex items-center gap-2 border border-[#b2985f] bg-[#b2985f] px-6 py-2.5 text-[12px] font-semibold uppercase tracking-[0.10em] text-white hover:bg-[#a08850]"
+            >
+              {si >= 86 ? 'Finalizar' : 'Continuar'} →
+            </button>
+            <span className="text-[13px] text-[var(--rv-ink-muted)]">
+              o hacé click · espacio
             </span>
           </div>
         </div>
@@ -2435,6 +2894,199 @@ export default function App() {
                     </PrayerCard>
                   )
                 })()
+              ) : screen.prayerId === 'siete-dolores' ? (
+                (() => {
+                  const si = screen.stepIndex
+                  const dolorNums = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII']
+                  const dolorOrdinales = ['Primer', 'Segundo', 'Tercer', 'Cuarto', 'Quinto', 'Sexto', 'Séptimo']
+                  const sdImages = [
+                    presentacionTemploJpg,
+                    nacimientoJpg,
+                    perdidoHalladoTemploJpg,
+                    cruzACuestasJpg,
+                    crucifixionJpg,
+                    crucifixionJpg,
+                    crucifixionJpg,
+                  ]
+
+                  if (si === 0) {
+                    return (
+                      <PrayerCard
+                        title="Rosario de los Siete Dolores"
+                        onAdvance={advance}
+                        menuSlot={inCardHamburger}
+                      >
+                        <img
+                          src={sieteDoloresJpg}
+                          alt="Siete Dolores"
+                          className="w-full rounded-xl border border-[var(--rv-border)] bg-white/40 object-contain"
+                          draggable={false}
+                        />
+                        <p className="whitespace-pre-line text-center [font-size:var(--rv-prayer-size)]">
+                          {'Por la señal de la Santa Cruz, de nuestros enemigos, líbranos Señor, Dios nuestro.\n\nEn el nombre del Padre, del Hijo y del Espíritu Santo. Amén.'}
+                        </p>
+                      </PrayerCard>
+                    )
+                  }
+                  if (si === 1) {
+                    return (
+                      <PrayerCard
+                        title="Oración Inicial"
+                        onAdvance={advance}
+                        menuSlot={inCardHamburger}
+                      >
+                        <p className="whitespace-pre-line [font-size:var(--rv-prayer-size)]">
+                          {'Dios mío, te ofrezco esta corona de los dolores principales de María, para mayor gloria vuestra, y para venerar a María Santísima, meditando y compartiendo en Ella sus dolores. Alcánzame la gracia del perdón de mis culpas y una verdadera disposición para obtener las gracias prometidas a los que se ocupan en este santo ejercicio.'}
+                        </p>
+                      </PrayerCard>
+                    )
+                  }
+                  if (si === 2) {
+                    return (
+                      <PrayerCard title="Acto de Contrición" onAdvance={advance} menuSlot={inCardHamburger}>
+                        <p className="whitespace-pre-line [font-size:var(--rv-prayer-size)]">
+                          {'Señor mío, Jesucristo, me arrepiento profundamente de todos mis pecados. Humildemente suplico tu perdón y por medio de tu gracia concédeme ser verdaderamente merecedor de tu amor, por los méritos de tu Pasión y Muerte y por los dolores de tu Madre santísima.'}
+                        </p>
+                      </PrayerCard>
+                    )
+                  }
+                  if (si >= 3 && si <= 5) {
+                    return (
+                      <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
+                        <p className="text-center text-[1.02rem] text-[var(--rv-rubric)]">{si - 2}/3</p>
+                        <div
+                          className="mt-4 rounded-xl border border-[rgba(178,152,95,0.16)] bg-[rgba(178,152,95,0.06)] px-4 py-3"
+                          onClick={(e) => { e.stopPropagation(); setShowPrayerExpanded((v) => !v) }}
+                        >
+                          <div className="flex w-full items-center justify-between text-left cursor-pointer">
+                            <span className="[font-size:var(--rv-prayer-size)] font-bold text-[rgba(26,26,26,0.78)]">Avemaría</span>
+                            <span className={'text-[rgba(26,26,26,0.38)] transition-transform duration-200 ' + (showPrayerExpanded ? 'rotate-180' : '')} aria-hidden="true">
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                            </span>
+                          </div>
+                          {showPrayerExpanded ? (
+                            <>
+                              <div className="my-3 border-t border-[rgba(178,152,95,0.2)]" />
+                              <div className="[font-size:var(--rv-prayer-size)]">
+                                <p className="whitespace-pre-line">{AVE_MARIA_TEXT.replace(/\s*Amén\.?$/i, '')}</p>
+                                <p className="text-right mt-1">Amén.</p>
+                              </div>
+                            </>
+                          ) : null}
+                        </div>
+                      </PrayerCard>
+                    )
+                  }
+                  if (si === 83) {
+                    return (
+                      <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
+                        <img
+                          src={sieteDoloresJpg}
+                          alt="Siete Dolores"
+                          className="w-full rounded-xl border border-[var(--rv-border)] bg-white/40 object-contain"
+                          draggable={false}
+                        />
+                        <p className="whitespace-pre-line [font-size:var(--rv-prayer-size)]">
+                          {'Reina de los Mártires, cuyo corazón fue atravesado por la espada del dolor, por los dolores que sufriste en la tierra y por los méritos de los sufrimientos de tu Hijo, alcánzanos una contrición profunda de nuestras culpas, la perseverancia en el bien y la gracia de una muerte santa.'}
+                        </p>
+                      </PrayerCard>
+                    )
+                  }
+                  if (si >= 84 && si <= 86) {
+                    return (
+                      <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
+                        <p className="text-center text-[var(--rv-rubric)] text-[18px]">{`${si - 83}/3`}</p>
+                        <p className="whitespace-pre-line text-center [font-size:var(--rv-prayer-size)]">
+                          {'María, que fuiste concebida sin pecado y sufriste por nosotros, ruega por nosotros.'}
+                        </p>
+                      </PrayerCard>
+                    )
+                  }
+                  // Dolor steps (si 6..82)
+                  const dolorIdx = Math.floor((si - 6) / 11)
+                  const prayerInDolor = (si - 6) % 11
+                  const dolor = SIETE_DOLORES_DATA[dolorIdx]
+
+                  if (prayerInDolor === 0) {
+                    return (
+                      <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
+                        <div className="text-center">
+                          <div className="text-xl font-medium tracking-wide text-[#b2985f]">
+                            {dolorNums[dolorIdx]}° Dolor
+                          </div>
+                          <div className="mt-1 text-3xl font-medium tracking-wide text-[var(--rv-ink)]">
+                            {dolor.titulo}
+                          </div>
+                          <div className="mt-1 text-[var(--rv-rubric)]">{dolor.cita}</div>
+                          <div className="mt-4 flex justify-center">
+                            <img
+                              src={sdImages[dolorIdx]}
+                              alt={dolor.titulo}
+                              className="h-auto max-h-80 w-full rounded-xl border border-[var(--rv-border)] bg-white/40 object-contain"
+                              draggable={false}
+                            />
+                          </div>
+                        </div>
+                        <p className="mt-4 text-center italic [font-size:var(--rv-prayer-size)]">{dolor.meditacion}</p>
+                      </PrayerCard>
+                    )
+                  }
+                  if (prayerInDolor === 1) {
+                    return (
+                      <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
+                        <p className="text-center text-[1.02rem] font-semibold text-[var(--rv-rubric)]">{`Oración ${dolorOrdinales[dolorIdx]} Dolor`}</p>
+                        <p className="mt-2 whitespace-pre-line [font-size:var(--rv-prayer-size)]">{dolor.oracion}</p>
+                      </PrayerCard>
+                    )
+                  }
+                  if (prayerInDolor === 2) {
+                    return (
+                      <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
+                        <p className="text-center text-[1.02rem] text-[var(--rv-rubric)]">{dolor.titulo}</p>
+                        <p className="whitespace-pre-line [font-size:var(--rv-prayer-size)]">{latinPrayers ? PATER_NOSTER_TEXT : PADRE_NUESTRO_TEXT}</p>
+                      </PrayerCard>
+                    )
+                  }
+                  if (prayerInDolor >= 3 && prayerInDolor <= 9) {
+                    const aveNum = prayerInDolor - 2
+                    return (
+                      <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
+                        <p className="text-center text-[1.02rem] text-[var(--rv-rubric)]">{aveNum}/7</p>
+                        <div
+                          className="mt-4 rounded-xl border border-[rgba(178,152,95,0.16)] bg-[rgba(178,152,95,0.06)] px-4 py-3"
+                          onClick={(e) => { e.stopPropagation(); setShowPrayerExpanded((v) => !v) }}
+                        >
+                          <div className="flex w-full items-center justify-between text-left cursor-pointer">
+                            <span className="[font-size:var(--rv-prayer-size)] font-bold text-[rgba(26,26,26,0.78)]">Avemaría</span>
+                            <span className={'text-[rgba(26,26,26,0.38)] transition-transform duration-200 ' + (showPrayerExpanded ? 'rotate-180' : '')} aria-hidden="true">
+                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                            </span>
+                          </div>
+                          {showPrayerExpanded ? (
+                            <>
+                              <div className="my-3 border-t border-[rgba(178,152,95,0.2)]" />
+                              <div className="[font-size:var(--rv-prayer-size)]">
+                                <p className="whitespace-pre-line">{AVE_MARIA_TEXT.replace(/\s*Amén\.?$/i, '')}</p>
+                                <p className="text-right mt-1">Amén.</p>
+                              </div>
+                            </>
+                          ) : null}
+                        </div>
+                      </PrayerCard>
+                    )
+                  }
+                  // prayerInDolor === 10: Versículo final del dolor
+                  return (
+                    <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
+                      <p className="whitespace-pre-line text-center [font-size:var(--rv-prayer-size)]">
+                        Corazón doloroso, Inmaculado y Dulcísimo de María.
+                      </p>
+                      <p className="mt-3 text-center text-[var(--rv-rubric)] [font-size:var(--rv-prayer-size)]">
+                        R/ Ruega por nosotros.
+                      </p>
+                    </PrayerCard>
+                  )
+                })()
               ) : screen.prayerId === 'letanias' ? (
                 (() => {
                   const letaniaData = idioma === 'en' ? letaniasVirgenEn : letaniasVirgen
@@ -2583,6 +3235,7 @@ export default function App() {
               <div className="border-t border-[var(--rv-border)]">
                 {([
                   { id: 'divina-misericordia', es: 'Coronilla de la Divina Misericordia', en: 'Chaplet of Divine Mercy' },
+                  { id: 'siete-dolores', es: 'Rosario de los Siete Dolores', en: 'Seven Sorrows Rosary' },
                   { id: 'letanias', es: 'Letanías a la Virgen', en: 'Litany of the Virgin' },
                   { id: 'salve', es: 'Salve', en: 'Hail Holy Queen' },
                 ] as const).map(p => (
@@ -2689,7 +3342,7 @@ export default function App() {
         </>
       ) : null}
 
-      <div className={`fixed bottom-0 left-0 right-0${(screen.kind === 'splash' || screen.kind === 'step' || screen.kind === 'done' || (screen.kind === 'standalone' && screen.prayerId === 'divina-misericordia')) ? ' md:hidden' : ''}`}>
+      <div className={`fixed bottom-0 left-0 right-0${(screen.kind === 'splash' || screen.kind === 'step' || screen.kind === 'done' || (screen.kind === 'standalone' && (screen.prayerId === 'divina-misericordia' || screen.prayerId === 'siete-dolores'))) ? ' md:hidden' : ''}`}>
         <div className="w-full rounded-t-3xl border-t border-[rgba(26,26,26,0.10)] bg-white/90 shadow-2xl backdrop-blur">
           <div
             className="mx-auto w-full max-w-xl px-5 pt-5"

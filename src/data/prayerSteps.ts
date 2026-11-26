@@ -177,3 +177,23 @@ export const steps: Step[] = [
     paragraphs: ['En el Nombre del Padre del Hijo y del Espiritu Santo, Amen.'],
   },
 ]
+
+// v2 (redesigned) flow: a single opening step instead of inicio + Credo +
+// intenciones del Papa, to cut the drop-off measured in the initial prayers.
+// The single step still carries the sign of the cross, the invocatory verse and
+// the Gloria. Mysteries, Salve and the closing choice are reused unchanged, so
+// the same render branches (keyed by step id) keep working.
+const inicioV2: TextStep = {
+  id: 'inicio',
+  kind: 'text',
+  paragraphs: [
+    'Por la señal de la Santa Cruz, de nuestros enemigos, líbranos Señor, Dios nuestro.',
+    'En el nombre del Padre, del Hijo y del Espíritu Santo. Amén.',
+    'Dios mío, ven en mi auxilio.\nSeñor, date prisa en socorrerme.',
+    GLORIA_TEXT,
+  ],
+}
+
+export const stepsV2: Step[] = steps
+  .filter((s) => s.id !== 'credo' && s.id !== 'intenciones-del-papa')
+  .map((s) => (s.id === 'inicio' ? inicioV2 : s))
