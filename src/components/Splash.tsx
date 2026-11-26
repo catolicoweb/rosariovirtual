@@ -8,7 +8,7 @@ type Props = {
   coverImg: string
   onStart: () => void
   onSelectMystery: (id: MysteryId) => void
-  onStandalonePrayer: (prayerId: 'letanias' | 'salve' | 'divina-misericordia') => void
+  onStandalonePrayer: (prayerId: 'letanias' | 'salve' | 'divina-misericordia' | 'siete-dolores') => void
   isManuallySelected: boolean
   showMeditaciones: boolean
   onToggleMeditaciones: () => void

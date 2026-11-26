@@ -164,6 +164,9 @@ export function RosaryProgress({
   centerEyebrow,
   centerLabel,
   wobble = 1.15,
+  largeBeadStep = 11,
+  showOurFather = true,
+  showMedal = true,
   onAdvance,
   onBack,
 }: {
@@ -174,6 +177,9 @@ export function RosaryProgress({
   centerEyebrow?: string
   centerLabel?: string
   wobble?: number
+  largeBeadStep?: number
+  showOurFather?: boolean
+  showMedal?: boolean
   onAdvance?: () => void
   onBack?: () => void
 }) {
@@ -221,15 +227,15 @@ export function RosaryProgress({
 
         {/* Loop beads */}
         {g.loopBeads.map((p, i) => (
-          <Bead key={i} p={p} r={i % 11 === 0 ? 8 : 5.5} state={loop[i] ?? 'todo'} />
+          <Bead key={i} p={p} r={i % largeBeadStep === 0 ? 8 : 5.5} state={loop[i] ?? 'todo'} />
         ))}
 
         {/* Pendant beads */}
-        <Bead p={g.medal} r={7} state={medal} />
+        {showMedal ? <Bead p={g.medal} r={7} state={medal} /> : null}
         <Bead p={g.ave[0]} r={5} state={tail[0] ?? 'todo'} />
         <Bead p={g.ave[1]} r={5} state={tail[1] ?? 'todo'} />
         <Bead p={g.ave[2]} r={5} state={tail[2] ?? 'todo'} />
-        <Bead p={g.pnPend} r={8} state={tail[3] ?? 'todo'} />
+        {showOurFather ? <Bead p={g.pnPend} r={8} state={tail[3] ?? 'todo'} /> : null}
 
         {/* Cross — two rounded rects, rotated to follow the pendant tangent */}
         <g transform={`translate(${g.crossCenter.x} ${g.crossCenter.y}) rotate(${g.crossAngle})`}>
