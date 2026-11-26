@@ -38,6 +38,10 @@ export default function Splash({ mysteryLabel, mysteryDays, coverImg, onStart, i
           draggable={false}
         />
       </PrayerCard>
+
+      <p className="text-center text-[16px] text-[var(--rv-ink-muted)]">
+        {idioma === 'en' ? '5 mysteries · about 20 minutes' : '5 misterios · unos 20 minutos'}
+      </p>
     </div>
   )
 }

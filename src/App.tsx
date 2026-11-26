@@ -41,7 +41,7 @@ import divinaMisericordiaCoronacionJpg from './assets/divinamicericordia-coronac
 import divinaMisericordiaCruzCuestasJpg from './assets/divinamicericordia-cruzcuestas.jpg'
 import divinaMisericordiaCruzJpg from './assets/divinamicericordia-cruz.jpg'
 import { getMysteryOfDay, MYSTERIES, MYSTERY_NAMES, type MysteryId } from './data/mystery'
-import { steps, stepsV2 } from './data/prayerSteps'
+import { steps, buildStepsV2, PADRE_NUESTRO, AVE_MARIA, GLORIA as GLORIA_V2, ORACION_FATIMA } from './data/prayerSteps'
 import { resolveFlow, persistFlowAssignment } from './flow'
 import { AVE_MARIA_TEXT, AVE_MARIA_LATIN_TEXT, PADRE_NUESTRO_TEXT, PATER_NOSTER_TEXT, GLORIA_LATIN_TEXT, SIGNUM_CRUCIS_PARAGRAPHS, CREDO_LATIN_PARAGRAPHS, OUR_FATHER_EN_TEXT, HAIL_MARY_EN_TEXT, GLORY_BE_EN_TEXT, SIGN_OF_CROSS_EN_PARAGRAPHS, APOSTLES_CREED_EN_PARAGRAPHS, ORATIO_FATIMAE_LATIN_TEXT, FATIMA_PRAYER_EN_TEXT } from './data/intencionesDelPapa'
 import { letaniasVirgen } from './data/letaniasVirgen'
@@ -395,6 +395,39 @@ const CITAS_BIBLICAS: Record<string, Record<number, string>> = {
   },
 }
 
+// Per-mystery meditation arrays (one line per Hail Mary), used by both the v1
+// card view and the v2 decade screen.
+const MEDITACIONES_ES: Record<string, Record<number, string[]>> = {
+  gloriosos: { 1: PRIMER_MISTERIO_MEDITACIONES, 2: SEGUNDO_MISTERIO_MEDITACIONES, 3: TERCER_MISTERIO_MEDITACIONES, 4: CUARTO_MISTERIO_MEDITACIONES, 5: QUINTO_MISTERIO_MEDITACIONES },
+  dolorosos: { 1: DOLOROSO_1_MEDITACIONES, 2: DOLOROSO_2_MEDITACIONES, 3: DOLOROSO_3_MEDITACIONES, 4: DOLOROSO_4_MEDITACIONES, 5: DOLOROSO_5_MEDITACIONES },
+  gozosos:   { 1: GOZOSO_1_MEDITACIONES, 2: GOZOSO_2_MEDITACIONES, 3: GOZOSO_3_MEDITACIONES, 4: GOZOSO_4_MEDITACIONES, 5: GOZOSO_5_MEDITACIONES },
+  luminosos: { 1: LUMINOSO_1_MEDITACIONES, 2: LUMINOSO_2_MEDITACIONES, 3: LUMINOSO_3_MEDITACIONES, 4: LUMINOSO_4_MEDITACIONES, 5: LUMINOSO_5_MEDITACIONES },
+}
+const MEDITACIONES_EN: Record<string, Record<number, string[]>> = {
+  gloriosos: { 1: GLORIOUS_1_EN_MEDITACIONES, 2: GLORIOUS_2_EN_MEDITACIONES, 3: GLORIOUS_3_EN_MEDITACIONES, 4: GLORIOUS_4_EN_MEDITACIONES, 5: GLORIOUS_5_EN_MEDITACIONES },
+  dolorosos: { 1: SORROWFUL_1_EN_MEDITACIONES, 2: SORROWFUL_2_EN_MEDITACIONES, 3: SORROWFUL_3_EN_MEDITACIONES, 4: SORROWFUL_4_EN_MEDITACIONES, 5: SORROWFUL_5_EN_MEDITACIONES },
+  gozosos:   { 1: JOYFUL_1_EN_MEDITACIONES, 2: JOYFUL_2_EN_MEDITACIONES, 3: JOYFUL_3_EN_MEDITACIONES, 4: JOYFUL_4_EN_MEDITACIONES, 5: JOYFUL_5_EN_MEDITACIONES },
+  luminosos: { 1: LUMINOUS_1_EN_MEDITACIONES, 2: LUMINOUS_2_EN_MEDITACIONES, 3: LUMINOUS_3_EN_MEDITACIONES, 4: LUMINOUS_4_EN_MEDITACIONES, 5: LUMINOUS_5_EN_MEDITACIONES },
+}
+function meditacionAt(idioma: 'es' | 'en', mysteryId: string, misterioNum: number, aveIndex: number): string | null {
+  const arr = (idioma === 'en' ? MEDITACIONES_EN : MEDITACIONES_ES)[mysteryId]?.[misterioNum]
+  if (!arr || arr.length === 0) return null
+  return arr[Math.min(Math.max(aveIndex, 0), arr.length - 1)]
+}
+
+// v2 progress/time model. 7 segments: Opening, mysteries 1-5, Closing.
+const V2_SEGMENT_MIN = [4, 3, 3, 3, 3, 3, 1] // ≈ 20 min total
+function v2SegmentOf(stepId: string | undefined): number {
+  if (!stepId) return 0
+  if (stepId === 'primer-misterio') return 1
+  if (stepId === 'segundo-misterio') return 2
+  if (stepId === 'tercer-misterio') return 3
+  if (stepId === 'cuarto-misterio') return 4
+  if (stepId === 'quinto-misterio') return 5
+  if (stepId === 'la-salve') return 6
+  return 0 // inicio / credo / intenciones
+}
+
 type Screen =
   | { kind: 'splash' }
   | { kind: 'step'; stepIndex: number; sequenceIndex: number }
@@ -409,10 +442,29 @@ export default function App() {
   const flowResolution = useMemo(() => resolveFlow(), [])
   const flowVersion = flowResolution.version
 
+  // ── v2 flow settings (only read when flowVersion === 'v2') ────────────────
+  const readBool = (key: string, dflt: boolean) => {
+    if (typeof window === 'undefined') return dflt
+    try {
+      const raw = window.localStorage.getItem(key)
+      if (raw === '1') return true
+      if (raw === '0') return false
+      return dflt
+    } catch { return dflt }
+  }
+  const [inicioTradicional, setInicioTradicional] = useState<boolean>(() => readBool('rv_v2_inicio_tradicional', false))
+  const [fatimaJaculatoria, setFatimaJaculatoria] = useState<boolean>(() => readBool('rv_v2_fatima', false))
+  const [ofrecerLetanias, setOfrecerLetanias] = useState<boolean>(() => readBool('rv_v2_letanias', true))
+  const [ofrecerPapa, setOfrecerPapa] = useState<boolean>(() => readBool('rv_v2_papa', true))
+  useEffect(() => { try { localStorage.setItem('rv_v2_inicio_tradicional', inicioTradicional ? '1' : '0') } catch { /* noop */ } }, [inicioTradicional])
+  useEffect(() => { try { localStorage.setItem('rv_v2_fatima', fatimaJaculatoria ? '1' : '0') } catch { /* noop */ } }, [fatimaJaculatoria])
+  useEffect(() => { try { localStorage.setItem('rv_v2_letanias', ofrecerLetanias ? '1' : '0') } catch { /* noop */ } }, [ofrecerLetanias])
+  useEffect(() => { try { localStorage.setItem('rv_v2_papa', ofrecerPapa ? '1' : '0') } catch { /* noop */ } }, [ofrecerPapa])
+
   const activeSteps = useMemo(() => {
     // v2 trims the opening to a single step; the rest of the flow is shared.
-    return flowVersion === 'v2' ? stepsV2 : steps
-  }, [flowVersion])
+    return flowVersion === 'v2' ? buildStepsV2({ inicioTradicional }) : steps
+  }, [flowVersion, inicioTradicional])
 
   const [screen, setScreen] = useState<Screen>(() => {
     if (typeof window !== 'undefined' && window.location.pathname.endsWith('/divinamisericordia')) {
@@ -482,6 +534,9 @@ export default function App() {
       return
     }
   }, [showMeditaciones])
+
+  const [v2PapaOpen, setV2PapaOpen] = useState(false)
+  const [v2PadreOpen, setV2PadreOpen] = useState(false)
 
   const [idioma, setIdioma] = useState<'es' | 'en'>(() => {
     if (typeof window === 'undefined') return 'es'
@@ -998,22 +1053,14 @@ export default function App() {
         // The 5th mystery just finished — the meaningful "prayed the rosary" milestone
         fireOnce('mysteries', 'rosary_mysteries_complete', { mystery_name: mystery.label })
       } else if (nextId === 'antes-de-finalizar') {
+        // v1 only (v2 has no separate closing-choice step; see the 'done' branch).
         fireOnce('closing', 'rosary_reached_closing', { mystery_name: mystery.label })
-        // v2: the rosary counts as complete right after the Salve, before the final
-        // screen — so the litany choice (made here) can't change whether it completed.
-        if (flowVersion === 'v2') {
-          fireOnce('complete', 'rosary_complete', {
-            type: 'santo_rosario',
-            mystery_name: mystery.label,
-          })
-        }
       } else if (nextId === 'letanias') {
         includedLitanyRef.current = true
         fireOnce('litany', 'rosary_closing_choice', { choice: 'litania', mystery_name: mystery.label })
         fireOnce('litany-start', 'litany_start', { litany_source: 'rosario', mystery_name: mystery.label })
       } else if (nextId === 'cierre-final') {
         // v1: the rosary completes at the very end, after the litany choice.
-        // v2 already fired complete at 'antes-de-finalizar', so skip it here.
         if (flowVersion === 'v1') {
           fireOnce('complete', 'rosary_complete', {
             type: 'santo_rosario',
@@ -1021,6 +1068,16 @@ export default function App() {
             included_litany: includedLitanyRef.current ? 'yes' : 'no',
           })
         }
+      }
+    }
+
+    // v2: the rosary completes when the Cierre (Salve) is done, before the Final
+    // screen. The litany/Pope extras are offered after this, so they can't change
+    // whether the rosary counted as complete.
+    if (next.kind === 'done' && flowVersion === 'v2') {
+      if (!firedMilestonesRef.current.has('complete')) {
+        firedMilestonesRef.current.add('complete')
+        trackEvent('rosary_complete', { type: 'santo_rosario', mystery_name: mystery.label })
       }
     }
 
@@ -1047,6 +1104,18 @@ export default function App() {
     firedMilestonesRef.current.clear()
     includedLitanyRef.current = false
     setScreen({ kind: 'splash' })
+  }
+
+  // v2: optional prayers offered on the Final screen (the rosary already counted
+  // as complete). Litany reuses the existing standalone; the Pope intention is a
+  // small inline panel (Our Father + Hail Mary + Gloria) so it needs no new route.
+  function startLitanyFromFinal() {
+    trackEvent('litany_start', { litany_source: 'rosario' })
+    navigate({ kind: 'standalone', prayerId: 'letanias', stepIndex: 0 })
+  }
+  function openPapaIntentions() {
+    trackEvent('papa_intentions_start', { source: 'rosario' })
+    setV2PapaOpen(true)
   }
 
   function stepIndexById(id: string) {
@@ -1141,7 +1210,8 @@ export default function App() {
       : step.id === 'tercer-misterio' ? 3
       : step.id === 'cuarto-misterio' ? 4
       : step.id === 'quinto-misterio' ? 5 : 0
-    const cita = isMisterioSeq && misterioNum > 0 ? (CITAS_BIBLICAS[mystery.id]?.[misterioNum] ?? '') : ''
+    // The Fátima prayer closes the decade; it isn't tied to the mystery scene, so no citation there.
+    const cita = isMisterioSeq && misterioNum > 0 && item?.id !== 'fatima' ? (CITAS_BIBLICAS[mystery.id]?.[misterioNum] ?? '') : ''
     const meditationText = (() => {
       if (!isAveMariaMisterioSeq) return null
       const match = item?.id?.match(/avemaria-(\d+)/)
@@ -1362,6 +1432,256 @@ export default function App() {
     return { label: labelNext, onClick: advance }
   })()
 
+  // ── v2 redesigned mobile flow ───────────────────────────────────────────
+  // Re-skin of the same step machine: every tap is still advance()/back(), so
+  // analytics and the v1 tests are untouched. Returns null for screens it does
+  // not own (splash/standalone) so the shared render handles them.
+  function v2RemainingMin(segment: number, fraction: number): number {
+    let total = 0
+    for (let s = segment; s < V2_SEGMENT_MIN.length; s++) total += V2_SEGMENT_MIN[s]
+    total -= Math.round(V2_SEGMENT_MIN[segment] * Math.min(Math.max(fraction, 0), 1))
+    return Math.max(1, total)
+  }
+  const v2ProgressBar = (segment: number, fraction: number) => (
+    <div className="flex items-center gap-1.5" aria-hidden="true">
+      {Array.from({ length: 7 }).map((_, i) => {
+        const fill = i < segment ? 1 : i === segment ? Math.max(0.08, Math.min(fraction, 1)) : 0
+        return (
+          <div key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-[rgba(178,152,95,0.22)]">
+            <div className="h-full rounded-full bg-[#8a6d2f]" style={{ width: `${fill * 100}%` }} />
+          </div>
+        )
+      })}
+    </div>
+  )
+  const v2MysteryAdj = { luminosos: 'LUMINOSO', gozosos: 'GOZOSO', dolorosos: 'DOLOROSO', gloriosos: 'GLORIOSO' }[mystery.id]
+  const v2Ordinales = ['PRIMER', 'SEGUNDO', 'TERCER', 'CUARTO', 'QUINTO']
+  const v2WeekdayNames = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+
+  function renderV2Mobile() {
+    if (screen.kind !== 'step' && screen.kind !== 'done') return null
+
+    // Shared bottom bar
+    const bottomBar = (primary: { label: string; onClick: () => void; testid?: boolean }, showBack: boolean) => (
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--rv-border)] bg-white px-4 pb-6 pt-4">
+        <div className="mx-auto flex max-w-xl items-stretch gap-3">
+          {showBack ? (
+            <button
+              type="button"
+              onClick={back}
+              className="rounded-2xl border border-[var(--rv-border)] px-7 py-4 text-[18px] text-[var(--rv-ink)] hover:bg-[rgba(26,26,26,0.04)]"
+            >
+              Atrás
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={primary.onClick}
+            data-testid={primary.testid ? 'prayer-advance' : undefined}
+            className="flex-1 rounded-2xl bg-[#8a6d2f] px-6 py-4 text-[20px] font-semibold text-white hover:bg-[#785d28]"
+          >
+            {primary.label}
+          </button>
+        </div>
+      </div>
+    )
+
+    if (screen.kind === 'done') {
+      const elapsed = rosaryStartTimeRef.current
+        ? Math.max(1, Math.round((Date.now() - rosaryStartTimeRef.current) / 60000))
+        : 20
+      const tomorrow = getMysteryOfDay(new Date(Date.now() + 86_400_000))
+      const tmwDay = v2WeekdayNames[new Date(Date.now() + 86_400_000).getDay()]
+      return (
+        <div className="pb-40">
+          {v2ProgressBar(7, 1)}
+          <div className="mt-10 flex flex-col items-center text-center">
+            <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#8a6d2f]">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#8a6d2f" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </div>
+            <h1 className="mt-6 text-[34px] font-medium">Rezaste el Santo Rosario</h1>
+            <p className="mt-2 text-[18px] text-[var(--rv-ink-muted)]">{mystery.label} · {elapsed} minutos</p>
+          </div>
+
+          {(ofrecerLetanias || ofrecerPapa) ? (
+            <div className="mx-auto mt-10 max-w-xl">
+              <p className="mb-3 text-[17px] text-[var(--rv-ink-muted)]">Si quieres, puedes sumar:</p>
+              {ofrecerLetanias ? (
+                <button type="button" onClick={startLitanyFromFinal} className="mb-3 flex w-full items-center justify-between rounded-2xl border border-[var(--rv-border)] px-5 py-4 text-left hover:bg-[rgba(178,152,95,0.06)]">
+                  <span><span className="block text-[20px] font-medium">Letanías de la Virgen</span><span className="block text-[15px] text-[var(--rv-ink-muted)]">Unos 5 minutos</span></span>
+                  <span className="text-[#8a6d2f]">›</span>
+                </button>
+              ) : null}
+              {ofrecerPapa ? (
+                <button type="button" onClick={openPapaIntentions} className="flex w-full items-center justify-between rounded-2xl border border-[var(--rv-border)] px-5 py-4 text-left hover:bg-[rgba(178,152,95,0.06)]">
+                  <span><span className="block text-[20px] font-medium">Por las intenciones del Papa</span><span className="block text-[15px] text-[var(--rv-ink-muted)]">Padre nuestro, Ave María y Gloria · para la indulgencia</span></span>
+                  <span className="text-[#8a6d2f]">›</span>
+                </button>
+              ) : null}
+              {v2PapaOpen ? (
+                <div className="mt-4 rounded-2xl border border-[var(--rv-border)] bg-white/60 p-5">
+                  {[['Padre nuestro', prayerText('padre-nuestro', PADRE_NUESTRO)], ['Ave María', prayerText('avemaria-1', AVE_MARIA)], ['Gloria', prayerText('gloria', GLORIA_V2)]].map(([t, body]) => (
+                    <div key={t} className="mb-4">
+                      <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{t}</div>
+                      <p className="mt-1 whitespace-pre-line text-[17px] leading-relaxed">{body}</p>
+                    </div>
+                  ))}
+                  <button type="button" onClick={() => setV2PapaOpen(false)} className="mt-1 rounded-xl border border-[var(--rv-border)] px-5 py-2.5 text-[16px]">Listo</button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          <p className="mt-10 text-center text-[16px] text-[var(--rv-ink-muted)]">Mañana, {tmwDay}: {tomorrow.label}</p>
+          {bottomBar({ label: 'Terminar', onClick: restart }, false)}
+        </div>
+      )
+    }
+
+    // screen.kind === 'step'
+    const step = activeSteps[screen.stepIndex]
+    if (!step) return null
+    const segment = v2SegmentOf(step.id)
+    const misterioNum = segment >= 1 && segment <= 5 ? segment : 0
+
+    // Opening (inicio / credo / intenciones)
+    if (segment === 0) {
+      const remaining = v2RemainingMin(0, 0)
+      return (
+        <div className="pb-40">
+          {v2ProgressBar(0, 0.5)}
+          <div className="mt-3 flex items-baseline justify-between">
+            <span className="text-[18px] font-medium">Oraciones iniciales</span>
+            <span className="text-[16px] text-[var(--rv-ink-muted)]">Faltan unos {remaining} min</span>
+          </div>
+          <div className="mt-5 rounded-3xl border border-[var(--rv-border)] bg-white/55 p-6">
+            <div className="mb-4 flex justify-center text-[var(--rv-ink)]">
+              <svg width="30" height="42" viewBox="0 0 24 34" fill="none"><path d="M12 2v30M4 11h16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+            </div>
+            {step.kind === 'text' && step.id === 'inicio' ? (
+              <div className="flex flex-col gap-5" style={{ fontSize: 'var(--rv-prayer-size)' }}>
+                <div>
+                  <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Señal de la Cruz</div>
+                  <p className="mt-1 leading-relaxed">{step.paragraphs[0]} {step.paragraphs[1]}</p>
+                </div>
+                <div>
+                  <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Invocación</div>
+                  <p className="mt-1 whitespace-pre-line leading-relaxed">{step.paragraphs[2]}</p>
+                </div>
+                <div>
+                  <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Gloria</div>
+                  <p className="mt-1 whitespace-pre-line leading-relaxed">{step.paragraphs[3]}</p>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3" style={{ fontSize: 'var(--rv-prayer-size)' }}>
+                {step.kind === 'text'
+                  ? step.paragraphs.map((p, i) => <p key={i} className="whitespace-pre-line leading-relaxed">{p}</p>)
+                  : <p className="whitespace-pre-line leading-relaxed">{prayerText(step.sequence.items[screen.sequenceIndex]?.id, step.sequence.items[screen.sequenceIndex]?.text)}</p>}
+              </div>
+            )}
+          </div>
+          {bottomBar({ label: 'Ir al primer misterio', onClick: advance, testid: true }, true)}
+        </div>
+      )
+    }
+
+    // Cierre (la-salve): Salve + final sign of the cross
+    if (segment === 6) {
+      return (
+        <div className="pb-40">
+          {v2ProgressBar(6, 1)}
+          <div className="mt-3 flex items-baseline justify-between">
+            <span className="text-[18px] font-medium">Cierre</span>
+            <span className="text-[16px] text-[var(--rv-ink-muted)]">Falta 1 min</span>
+          </div>
+          <div className="mt-5 rounded-3xl border border-[var(--rv-border)] bg-white/55 p-6">
+            <div className="text-center text-[13px] font-semibold uppercase tracking-[0.12em] text-[#8a6d2f]">Para terminar</div>
+            <h2 className="mt-2 text-center text-[30px] font-medium">La Salve</h2>
+            <div className="mt-4 flex flex-col gap-3" style={{ fontSize: 'var(--rv-prayer-size)' }}>
+              {(step.kind === 'text' ? step.paragraphs : []).map((p, i) => (
+                <p key={i} className="whitespace-pre-line leading-relaxed">{p}</p>
+              ))}
+              <p className="mt-2 leading-relaxed">En el nombre del Padre, del Hijo y del Espíritu Santo. Amén.</p>
+            </div>
+          </div>
+          {bottomBar({ label: 'Amén', onClick: advance, testid: true }, true)}
+        </div>
+      )
+    }
+
+    // Decade (segment 1..5). v2 decade items: avemaria-1..10 (seq 0..9), gloria (seq 10).
+    const seqIdx = screen.sequenceIndex
+    const atGloria = seqIdx >= 10
+    const beadsFilled = Math.min(seqIdx, 10)
+    const currentAve = Math.min(seqIdx + 1, 10)
+    const fraction = beadsFilled / 10
+    const remaining = v2RemainingMin(segment, fraction)
+    const title = MYSTERY_NAMES[mystery.id].es[misterioNum - 1]
+    const cita = CITAS_BIBLICAS[mystery.id]?.[misterioNum] ?? ''
+    const meditation = showMeditaciones ? meditacionAt(idioma, mystery.id, misterioNum, beadsFilled) : null
+    const nextLabel = misterioNum < 5 ? 'Siguiente misterio' : 'Ir al cierre'
+
+    return (
+      <div className="pb-44">
+        {v2ProgressBar(segment, fraction)}
+        <div className="mt-3 flex items-baseline justify-between">
+          <span className="text-[18px] font-medium">Misterio {misterioNum} de 5</span>
+          <span className="text-[16px] text-[var(--rv-ink-muted)]">Faltan unos {remaining} min</span>
+        </div>
+        <p className="mt-4 text-center text-[16px] font-semibold uppercase tracking-[0.12em] text-[#8a6d2f]">{v2Ordinales[misterioNum - 1]} MISTERIO {v2MysteryAdj}</p>
+        <h2 className="mt-1 text-center text-[30px] font-medium leading-tight">{title}</h2>
+        {cita ? <p className="mt-1 text-center text-[18px] text-[#9a3b2f]">{cita}</p> : null}
+        {coverImgSrc ? (
+          <img src={coverImgSrc} alt={title} className="mt-4 w-full rounded-2xl border border-[var(--rv-border)] object-cover" style={{ maxHeight: 220 }} draggable={false} />
+        ) : null}
+        {meditation ? <p className="mt-4 text-center text-[18px] italic leading-relaxed text-[var(--rv-ink-muted)]">{meditation}</p> : null}
+
+        <button type="button" onClick={() => setV2PadreOpen(v => !v)} className="mt-5 flex w-full items-center justify-between rounded-2xl border border-[var(--rv-border)] px-5 py-3.5 text-left">
+          <span className="text-[19px] font-medium">Padre nuestro</span>
+          <span className="text-[15px] text-[var(--rv-ink-muted)]">{v2PadreOpen ? 'Ocultar' : 'Toca para leer'}</span>
+        </button>
+        {v2PadreOpen ? <p className="mt-2 whitespace-pre-line rounded-2xl bg-white/50 px-5 py-4 leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('padre-nuestro', PADRE_NUESTRO)}</p> : null}
+
+        {atGloria ? (
+          <div className="mt-4 rounded-2xl border border-[var(--rv-border)] bg-white/55 p-5">
+            <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Gloria</div>
+            <p className="mt-1 whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('gloria', GLORIA_V2)}</p>
+            {fatimaJaculatoria ? (
+              <>
+                <div className="mt-4 text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Oración de Fátima</div>
+                <p className="mt-1 whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('fatima', ORACION_FATIMA)}</p>
+              </>
+            ) : null}
+          </div>
+        ) : (
+          <div className="mt-4 rounded-2xl border border-[var(--rv-border)] bg-white/55 p-5">
+            <div className="text-[19px] font-medium">Ave María</div>
+            <p className="mt-1 whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('avemaria-1', AVE_MARIA)}</p>
+          </div>
+        )}
+
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--rv-border)] bg-white px-4 pb-6 pt-3">
+          <div className="mx-auto max-w-xl">
+            <div className="mb-3 flex items-center justify-center gap-2">
+              {Array.from({ length: 10 }).map((_, i) => (
+                <span key={i} className={'h-3.5 w-3.5 rounded-full border ' + (i < beadsFilled ? 'border-[#8a6d2f] bg-[#8a6d2f]' : 'border-[rgba(178,152,95,0.5)]')} />
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={advance}
+              data-testid="prayer-advance"
+              className="w-full rounded-2xl bg-[#8a6d2f] px-6 py-4 text-[20px] font-semibold text-white hover:bg-[#785d28]"
+            >
+              {atGloria ? nextLabel : `Ave María ${currentAve} de 10 · toca para sumar`}
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <>
     {/* ── Desktop Splash Layout ────────────────────────────── */}
@@ -1459,7 +1779,7 @@ export default function App() {
     ) : null}
 
     {/* ── Desktop End Layout ──────────────────────────────────── */}
-    {screen.kind === 'done' ? (
+    {screen.kind === 'done' && flowVersion !== 'v2' ? (
       <div className="fixed inset-0 z-30 hidden flex-col bg-[var(--rv-paper)] md:flex">
         {/* Top bar */}
         <div className="flex flex-shrink-0 items-center justify-between border-b border-[var(--rv-border)] px-8 py-3">
@@ -1505,7 +1825,7 @@ export default function App() {
     ) : null}
 
     {/* ── Desktop Step Layout (3 columns) ─────────────────────── */}
-    {screen.kind === 'step' ? (
+    {screen.kind === 'step' && flowVersion !== 'v2' ? (
       <div className="fixed inset-0 z-30 hidden flex-col bg-[var(--rv-paper)] md:flex">
 
         {/* Top bar */}
@@ -2187,6 +2507,8 @@ export default function App() {
         transition={{ duration: isFadingOut ? 0.3 : 0.2, ease: 'easeOut' }}
         className="flex flex-col gap-6"
       >
+          {flowVersion === 'v2' && (screen.kind === 'step' || screen.kind === 'done') ? renderV2Mobile() : null}
+
           {screen.kind === 'splash' ? (
             <Splash
               mysteryLabel={idioma === 'en' ? {
@@ -2225,7 +2547,7 @@ export default function App() {
             />
           ) : null}
 
-          {screen.kind === 'step' ? (
+          {screen.kind === 'step' && flowVersion !== 'v2' ? (
             <>
               {(() => {
                 const step = activeSteps[screen.stepIndex]
@@ -2716,7 +3038,7 @@ export default function App() {
             </>
           ) : null}
 
-          {screen.kind === 'done' ? (
+          {screen.kind === 'done' && flowVersion !== 'v2' ? (
             <>
               <PrayerCard title={idioma === 'en' ? 'The End' : 'Fin'} menuSlot={inCardHamburger}>
                 <p className="text-center">
@@ -3286,6 +3608,30 @@ export default function App() {
                     <span className={'inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ' + (showMeditaciones ? 'translate-x-6' : 'translate-x-1')} />
                   </button>
                 </div>
+                {flowVersion === 'v2' ? (
+                  <>
+                    {([
+                      { label: 'Inicio tradicional', on: inicioTradicional, toggle: () => setInicioTradicional(v => !v) },
+                      { label: 'Jaculatoria de Fátima', on: fatimaJaculatoria, toggle: () => setFatimaJaculatoria(v => !v) },
+                      { label: 'Ofrecer letanías', on: ofrecerLetanias, toggle: () => setOfrecerLetanias(v => !v) },
+                      { label: 'Ofrecer oración por el Papa', on: ofrecerPapa, toggle: () => setOfrecerPapa(v => !v) },
+                    ]).map(row => (
+                      <div key={row.label} className="flex items-center justify-between px-5 py-4">
+                        <span className="text-[18px]">{row.label}</span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={row.on}
+                          aria-label={row.label}
+                          onClick={row.toggle}
+                          className={'relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 ' + (row.on ? 'bg-[#b2985f]' : 'bg-[rgba(26,26,26,0.2)]')}
+                        >
+                          <span className={'inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ' + (row.on ? 'translate-x-6' : 'translate-x-1')} />
+                        </button>
+                      </div>
+                    ))}
+                  </>
+                ) : null}
                 <div className="mx-5 border-t border-[var(--rv-border)]" />
                 <div className="flex items-center justify-between px-5 py-4">
                   <span className="text-[18px]">{idioma === 'en' ? 'Language' : 'Idioma'}</span>

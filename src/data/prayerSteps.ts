@@ -174,16 +174,14 @@ export const steps: Step[] = [
   {
     id: 'cierre-final',
     kind: 'text',
-    paragraphs: ['En el Nombre del Padre del Hijo y del Espiritu Santo, Amen.'],
+    paragraphs: ['En el Nombre del Padre, del Hijo y del Espíritu Santo. Amén.'],
   },
 ]
 
-// v2 (redesigned) flow: a single opening step instead of inicio + Credo +
-// intenciones del Papa, to cut the drop-off measured in the initial prayers.
-// The single step still carries the sign of the cross, the invocatory verse and
-// the Gloria. Mysteries, Salve and the closing choice are reused unchanged, so
-// the same render branches (keyed by step id) keep working.
-const inicioV2: TextStep = {
+// ── v2 (redesigned) flow ────────────────────────────────────────────────────
+// Single opening step (sign of the cross + invocation + Gloria) instead of
+// inicio + Credo + intenciones, to cut the drop-off measured in the opening.
+export const inicioV2: TextStep = {
   id: 'inicio',
   kind: 'text',
   paragraphs: [
@@ -194,6 +192,43 @@ const inicioV2: TextStep = {
   ],
 }
 
-export const stepsV2: Step[] = steps
-  .filter((s) => s.id !== 'credo' && s.id !== 'intenciones-del-papa')
-  .map((s) => (s.id === 'inicio' ? inicioV2 : s))
+export const PADRE_NUESTRO = PADRE_NUESTRO_TEXT
+export const AVE_MARIA = AVE_MARIA_TEXT
+export const GLORIA = GLORIA_TEXT
+export const ORACION_FATIMA = ORACION_FATIMA_TEXT
+
+export type V2Settings = {
+  inicioTradicional: boolean
+}
+
+export const DEFAULT_V2_SETTINGS: V2Settings = { inicioTradicional: false }
+
+// A v2 decade is just the 10 Hail Marys + the Gloria. The Our Father (collapsed)
+// and the optional Fátima prayer are rendered as content by the v2 UI, not as
+// taps, so the on-screen counter maps cleanly to beads 1→10.
+function v2Decade(base: SequenceStep): SequenceStep {
+  return {
+    ...base,
+    sequence: {
+      ...base.sequence,
+      items: base.sequence.items.filter(
+        (it) => it.id !== 'padre-nuestro' && it.id !== 'fatima',
+      ),
+    },
+  }
+}
+
+const MISTERIO_IDS = ['primer-misterio', 'segundo-misterio', 'tercer-misterio', 'cuarto-misterio', 'quinto-misterio']
+
+export function buildStepsV2(settings: V2Settings = DEFAULT_V2_SETTINGS): Step[] {
+  const opening: Step[] = settings.inicioTradicional
+    ? steps.filter((s) => ['inicio', 'credo', 'intenciones-del-papa'].includes(s.id))
+    : [inicioV2]
+  const misterios = steps
+    .filter((s) => MISTERIO_IDS.includes(s.id))
+    .map((s) => (s.kind === 'sequence' ? v2Decade(s) : s))
+  const salve = steps.find((s) => s.id === 'la-salve')! // Cierre screen (Salve + final sign)
+  return [...opening, ...misterios, salve]
+}
+
+export const stepsV2: Step[] = buildStepsV2()

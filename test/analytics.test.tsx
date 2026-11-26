@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, fireEvent, act, screen } from '@testing-library/react'
+import { render, fireEvent, act, screen, cleanup } from '@testing-library/react'
 import App from '../src/App'
 
 // ---------------------------------------------------------------------------
@@ -260,25 +260,69 @@ describe('Flujo v2 (flag encendido)', () => {
     expect(named('rosary_complete')).toHaveLength(1)
   })
 
-  it('10. elegir NO rezar las letanías tampoco cambia que el rosario cuente como completo', () => {
+  it('10. terminar sin letanías en la pantalla final → un solo rosary_complete, ningún litany_start', () => {
     renderAppV2()
     clickAdvance()
     advanceUntil(() => named('rosary_complete').length > 0)
     expect(named('rosary_complete')).toHaveLength(1)
 
-    clickButton(/Saltear y Finalizar/) // termina sin letanías
+    clickButton(/^Terminar$/) // pantalla final, termina sin sumar nada
 
     expect(named('rosary_complete')).toHaveLength(1)
     expect(named('litany_start')).toHaveLength(0)
   })
 
-  it('11. con el flag en v2 no se completa al final (cierre-final no re-dispara complete)', () => {
+  it('11. tras la Salve hay exactamente un rosary_complete, se toque Terminar o se elijan las letanías', () => {
+    // (a) termina con "Terminar"
     renderAppV2()
     clickAdvance()
     advanceUntil(() => named('rosary_complete').length > 0)
-    clickButton(/Saltear y Finalizar/) // → cierre-final
-    advanceUntil(() => false, 5)        // intentar avanzar más por las dudas
-
+    clickButton(/^Terminar$/)
     expect(named('rosary_complete')).toHaveLength(1)
+
+    // (b) elige las letanías desde la pantalla final
+    cleanup()
+    renderAppV2()
+    clickAdvance()
+    advanceUntil(() => named('rosary_complete').length > 0)
+    clickButton(/Letanías de la Virgen/)
+    expect(named('rosary_complete')).toHaveLength(1)
+    expect(named('litany_start')).toHaveLength(1)
+  })
+})
+
+describe('Contador de decena (v2)', () => {
+  it('cuenta Ave María 1→10, luego muestra Gloria/Siguiente y dispara rosary_progress', () => {
+    renderAppV2()
+    clickAdvance() // splash → inicio (rosary_start)
+    advanceUntil(() => hasProgress(0)) // fin del inicio → primer misterio (decena, Ave María 1)
+
+    const btn = () => screen.getByTestId('prayer-advance')
+    for (let n = 1; n <= 10; n++) {
+      expect(btn().textContent).toMatch(new RegExp(`Ave María ${n} de 10`))
+      act(() => { fireEvent.click(btn()) })
+      act(() => { vi.advanceTimersByTime(350) })
+    }
+
+    // Tras la 10ª Ave María aparece el Gloria y el botón pasa a "Siguiente misterio".
+    expect(btn().textContent).toMatch(/Siguiente misterio/)
+    expect(hasProgress(1)).toBe(false) // todavía no dejó la decena
+
+    act(() => { fireEvent.click(btn()) })
+    act(() => { vi.advanceTimersByTime(350) })
+    expect(hasProgress(1)).toBe(true) // al cerrar la decena se dispara el progreso del misterio 1
+  })
+
+  it('con la jaculatoria de Fátima encendida, el cierre de la decena la muestra', () => {
+    localStorage.setItem('rv_v2_fatima', '1')
+    renderAppV2()
+    clickAdvance()
+    advanceUntil(() => hasProgress(0))
+    for (let n = 1; n <= 10; n++) {
+      const b = screen.getByTestId('prayer-advance')
+      act(() => { fireEvent.click(b) })
+      act(() => { vi.advanceTimersByTime(350) })
+    }
+    expect(screen.getByText(/Oración de Fátima/i)).toBeTruthy()
   })
 })
