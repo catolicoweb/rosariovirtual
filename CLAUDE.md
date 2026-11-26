@@ -2,6 +2,14 @@
 
 Guía rápida de contexto para Claude Code al trabajar en este repositorio.
 
+## Forma de trabajo
+
+No terminar con preguntas. Ante una decisión con una opción razonable, tomarla,
+aplicarla y dejarla anotada en una línea en el resumen final (sección
+"Decisiones que tomé"). Preguntar solo si la decisión es irreversible o afecta a
+usuarios en producción (publicar, borrar datos, cambiar la medición de manera
+que se rompa la comparación entre v1 y v2).
+
 ## Qué es este proyecto
 
 **Rosario Virtual** es una aplicación web para rezar el Rosario y otras oraciones católicas
