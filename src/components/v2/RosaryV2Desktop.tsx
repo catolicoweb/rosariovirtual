@@ -21,9 +21,10 @@ function buildV2Rosary(kind: 'step' | 'done', segment: number, sequenceIndex: nu
     if (curMys > decadeNum) {
       for (let k = 0; k < 11; k++) loop[base + k] = 'done'
     } else if (curMys === decadeNum) {
-      loop[base] = 'done' // Our Father (prayed as content in v2)
+      // seq 0 = Our Father, 1..10 = Hail Marys, 11 = Gloria.
+      loop[base] = sequenceIndex === 0 ? 'active' : 'done'
       for (let j = 1; j <= 10; j++) {
-        loop[base + j] = sequenceIndex >= j ? 'done' : sequenceIndex === j - 1 ? 'active' : 'todo'
+        loop[base + j] = sequenceIndex > j ? 'done' : sequenceIndex === j ? 'active' : 'todo'
       }
     }
   }
@@ -207,35 +208,38 @@ export default function RosaryV2Desktop(props: Props) {
       </div>
     )
   } else {
-    // Decade
+    // Decade: seq 0 = Our Father, 1..10 = Hail Marys, 11 = Gloria.
     const seqIdx = sequenceIndex
-    const atGloria = seqIdx >= 10
-    const currentAve = Math.min(seqIdx + 1, 10)
+    const atPadre = seqIdx === 0
+    const atGloria = seqIdx >= 11
     const title = MYSTERY_NAMES[mysteryId as keyof typeof MYSTERY_NAMES]?.es[misterioNum - 1] ?? ''
     center = (
       <div className="mx-auto max-w-2xl">
         <p className="text-[15px] font-semibold uppercase tracking-[0.12em] text-[#8a6d2f]">{V2_ORDINALES[misterioNum - 1]} MISTERIO {V2_MYSTERY_ADJ[mysteryId]}</p>
         <h2 className="mt-1 text-[32px] font-medium leading-tight">{title}</h2>
         {props.cita ? <p className="mt-1 text-[18px] text-[#9a3b2f]">{props.cita}</p> : null}
-        {props.meditation && props.showMeditaciones ? <p className="mt-3 text-[18px] italic leading-relaxed text-[var(--rv-ink-muted)]">{props.meditation}</p> : null}
-        <div className="mt-5 rounded-2xl border border-[var(--rv-border)] bg-white/55 px-5 py-3">
-          <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Padre nuestro</div>
-          <p className="mt-1 whitespace-pre-line text-[16px] leading-relaxed text-[var(--rv-ink-muted)]">{props.prayerText('padre-nuestro', PADRE_NUESTRO)}</p>
+        {props.meditation && props.showMeditaciones && !atPadre && !atGloria ? <p className="mt-3 text-[18px] italic leading-relaxed text-[var(--rv-ink-muted)]">{props.meditation}</p> : null}
+        <div className="mt-5 rounded-2xl border border-[var(--rv-border)] bg-white/55 p-5">
+          {atPadre ? (
+            <>
+              <div className="text-[19px] font-medium">Padre nuestro</div>
+              <p className="mt-1 whitespace-pre-line text-[20px] leading-relaxed">{props.prayerText('padre-nuestro', PADRE_NUESTRO)}</p>
+            </>
+          ) : atGloria ? (
+            <>
+              <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Gloria</div>
+              <p className="mt-1 whitespace-pre-line text-[20px] leading-relaxed">{props.prayerText('gloria', GLORIA)}</p>
+              {props.fatimaJaculatoria ? (
+                <><div className="mt-4 text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Oración de Fátima</div><p className="mt-1 whitespace-pre-line text-[20px] leading-relaxed">{props.prayerText('fatima', ORACION_FATIMA)}</p></>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <div className="text-[19px] font-medium">Ave María</div>
+              <p className="mt-1 whitespace-pre-line text-[20px] leading-relaxed">{props.prayerText('avemaria-1', AVE_MARIA)}</p>
+            </>
+          )}
         </div>
-        {atGloria ? (
-          <div className="mt-4 rounded-2xl border border-[var(--rv-border)] bg-white/55 p-5">
-            <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Gloria</div>
-            <p className="mt-1 whitespace-pre-line text-[20px] leading-relaxed">{props.prayerText('gloria', GLORIA)}</p>
-            {props.fatimaJaculatoria ? (
-              <><div className="mt-4 text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Oración de Fátima</div><p className="mt-1 whitespace-pre-line text-[20px] leading-relaxed">{props.prayerText('fatima', ORACION_FATIMA)}</p></>
-            ) : null}
-          </div>
-        ) : (
-          <div className="mt-4 rounded-2xl border border-[var(--rv-border)] bg-white/55 p-5">
-            <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Ave María {currentAve} de 10</div>
-            <p className="mt-1 whitespace-pre-line text-[20px] leading-relaxed">{props.prayerText('avemaria-1', AVE_MARIA)}</p>
-          </div>
-        )}
       </div>
     )
   }
@@ -249,8 +253,8 @@ export default function RosaryV2Desktop(props: Props) {
     kind === 'done' ? ''
       : segment === 0 ? openingLabel
         : segment === 6 ? 'Amén'
-          : sequenceIndex >= 10 ? (misterioNum < 5 ? 'Siguiente misterio' : 'Ir al cierre')
-            : 'Amén'
+          : sequenceIndex >= 11 ? (misterioNum < 5 ? 'Siguiente misterio' : 'Ir al cierre')
+            : 'Siguiente'
 
   return (
     <div className="fixed inset-0 z-30 hidden bg-[var(--rv-paper)] md:flex md:flex-col">

@@ -292,22 +292,27 @@ describe('Flujo v2 (flag encendido)', () => {
 })
 
 describe('Contador de decena (v2)', () => {
-  it('cuenta Ave María 1→10, luego muestra Gloria/Siguiente y dispara rosary_progress', () => {
+  it('Padre nuestro → 10 Ave Marías → Gloria con botón "Siguiente", y dispara rosary_progress', () => {
     renderAppV2()
     clickAdvance() // splash → inicio (rosary_start)
-    advanceUntil(() => hasProgress(0)) // fin del inicio → primer misterio (decena, Ave María 1)
+    advanceUntil(() => hasProgress(0)) // fin del inicio → primer misterio (estado Padre nuestro)
 
     const btn = () => screen.getByTestId('prayer-advance')
     const filledBeads = () => document.querySelectorAll('[data-testid="v2-bead-filled"]').length
-    for (let n = 1; n <= 10; n++) {
-      // El botón del contador dice solo "Amén"; el número lo muestran las cuentas.
-      expect(btn().textContent).toMatch(/Amén/)
-      expect(filledBeads()).toBe(n - 1)
+
+    // Estado Padre nuestro: cuentas vacías, botón "Siguiente".
+    expect(btn().textContent?.trim()).toBe('Siguiente')
+    expect(filledBeads()).toBe(0)
+    expect(screen.getAllByText(/Padre nuestro/i).length).toBeGreaterThan(0)
+
+    // 11 toques (Padre nuestro + 10 Ave Marías); el botón sigue diciendo "Siguiente".
+    for (let i = 0; i < 11; i++) {
+      expect(btn().textContent?.trim()).toBe('Siguiente')
       act(() => { fireEvent.click(btn()) })
       act(() => { vi.advanceTimersByTime(350) })
     }
 
-    // Tras la 10ª Ave María se llenan las 10 cuentas y el botón pasa a "Siguiente misterio".
+    // Tras la 10ª Ave María: 10 cuentas llenas, Gloria, botón "Siguiente misterio".
     expect(filledBeads()).toBe(10)
     expect(btn().textContent).toMatch(/Siguiente misterio/)
     expect(hasProgress(1)).toBe(false) // todavía no dejó la decena
@@ -322,7 +327,8 @@ describe('Contador de decena (v2)', () => {
     renderAppV2()
     clickAdvance()
     advanceUntil(() => hasProgress(0))
-    for (let n = 1; n <= 10; n++) {
+    // 11 toques (Padre nuestro + 10 Ave Marías) para llegar al Gloria/Fátima.
+    for (let n = 0; n < 11; n++) {
       const b = screen.getByTestId('prayer-advance')
       act(() => { fireEvent.click(b) })
       act(() => { vi.advanceTimersByTime(350) })
@@ -332,9 +338,10 @@ describe('Contador de decena (v2)', () => {
 })
 
 describe('Deep-links de revisión (v2)', () => {
-  it('?screen=decena abre la decena con el contador', () => {
+  it('?screen=decena abre la decena en el Padre nuestro', () => {
     renderApp('/?flow=v2&screen=decena')
-    expect(screen.getAllByText(/Ave María 1 de 10/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Misterio 1 de 5/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Padre nuestro/i).length).toBeGreaterThan(0)
   })
   it('?screen=cierre abre la Salve', () => {
     renderApp('/?flow=v2&screen=cierre')

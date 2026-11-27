@@ -203,17 +203,15 @@ export type V2Settings = {
 
 export const DEFAULT_V2_SETTINGS: V2Settings = { inicioTradicional: false }
 
-// A v2 decade is just the 10 Hail Marys + the Gloria. The Our Father (collapsed)
-// and the optional Fátima prayer are rendered as content by the v2 UI, not as
-// taps, so the on-screen counter maps cleanly to beads 1→10.
+// A v2 decade is Our Father + 10 Hail Marys + Gloria. The optional Fátima prayer
+// is rendered as content on the Gloria screen, not as a tap. The Our Father is
+// the first state of the decade (beads empty); the 10 Hail Marys fill the beads.
 function v2Decade(base: SequenceStep): SequenceStep {
   return {
     ...base,
     sequence: {
       ...base.sequence,
-      items: base.sequence.items.filter(
-        (it) => it.id !== 'padre-nuestro' && it.id !== 'fatima',
-      ),
+      items: base.sequence.items.filter((it) => it.id !== 'fatima'),
     },
   }
 }

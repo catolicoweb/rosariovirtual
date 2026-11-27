@@ -42,6 +42,8 @@ import divinaMisericordiaCruzCuestasJpg from './assets/divinamicericordia-cruzcu
 import divinaMisericordiaCruzJpg from './assets/divinamicericordia-cruz.jpg'
 import { getMysteryOfDay, MYSTERIES, MYSTERY_NAMES, type MysteryId } from './data/mystery'
 import { steps, buildStepsV2, buildStepsSingleDecade, PADRE_NUESTRO, AVE_MARIA, GLORIA as GLORIA_V2, ORACION_FATIMA } from './data/prayerSteps'
+import { type Screen, v2DeepLinkScreen } from './screen'
+import GlobalMenu from './components/GlobalMenu'
 import { resolveFlow, persistFlowAssignment } from './flow'
 import { V2_ORDINALES, V2_MYSTERY_ADJ, V2_WEEKDAYS, v2SegmentOf, v2RemainingMin } from './v2shared'
 import RosaryV2Desktop from './components/v2/RosaryV2Desktop'
@@ -55,391 +57,14 @@ import {
   LUMINOUS_1_EN_MEDITACIONES, LUMINOUS_2_EN_MEDITACIONES, LUMINOUS_3_EN_MEDITACIONES, LUMINOUS_4_EN_MEDITACIONES, LUMINOUS_5_EN_MEDITACIONES,
 } from './data/meditacionesEn'
 
-const REZA_SD_TEXT = 'Amada Madre María, cuyo Corazón sufrió más de lo soportable por nosotros, enséñanos a sufrir contigo y con amor, y a aceptar todos los sufrimientos que Dios considere necesario enviarnos. Suframos, y que nuestro sufrimiento sólo lo conozca Dios, como el tuyo y el de Jesús. No permitas que mostremos nuestro sufrimiento al mundo, para que importe más y sirva para expiar los pecados del mundo. Tú, Madre, que sufriste con el Salvador del mundo, te ofrecemos nuestro sufrimiento, y el sufrimiento del mundo, porque somos tus hijos. Une esos dolores a los tuyos y a los del Señor Jesucristo, y luego ofrécelos a Dios Padre. Eres una Madre más grande que todo.'
-
-const SIETE_DOLORES_DATA = [
-  {
-    titulo: 'La Profecía de Simeón',
-    cita: 'Lc 2, 34-35',
-    meditacion: 'Simeón los bendijo y dijo a María, su madre: «He aquí que este niño está destinado a la caída y al levantamiento de muchos en Israel, y a ser un signo que será contradicho (y a ti mismo te atravesará una espada) para que se revelen los pensamientos de muchos corazones».',
-    oracion: 'Virgen María: por las lágrimas que derramaste y el dolor que sentiste cuando Simeón te anunció que una espada de dolor atravesaría tu alma por los sufrimientos de Jesús, y en cierto modo, te manifestó que tu participación en nuestra redención como corredentora sería a base de sufrimiento; te acompañamos en este dolor. Y, por los méritos del mismo, haz que seamos dignos hijos tuyos y sepamos imitar tus virtudes.',
-  },
-  {
-    titulo: 'La Huida a Egipto',
-    cita: 'Mt 2, 13-14',
-    meditacion: '"Levántate, toma contigo al niño y a su madre y huye a Egipto; quédate allí hasta que yo te avise, porque Herodes va a buscar al niño para matarlo." Él se levantó, tomó consigo al niño y a su madre, de noche, y se retiró a Egipto.',
-    oracion: 'Virgen María: por las lágrimas que derramaste y el dolor que sentiste cuando tuviste que huir precipitadamente tan lejos, pasando grandes sufrimientos, sobre todo al ser tu Hijo tan pequeño; que ya al poco de nacer, era perseguido de muerte el que precisamente había venido a traernos vida eterna; te acompañamos en este dolor. Y, por los méritos del mismo, haz que sepamos huir siempre de las tentaciones del demonio.',
-  },
-  {
-    titulo: 'La Pérdida del Niño Jesús en el Templo',
-    cita: 'Lc 2, 43-45',
-    meditacion: 'Al regresar ellos, el niño Jesús se quedó en Jerusalén sin que se dieran cuenta sus padres. Creyendo que estaba en la caravana, caminaron una jornada; y se pusieron a buscarlo entre los parientes y conocidos. Al no encontrarlo, volvieron a Jerusalén en su busca.',
-    oracion: 'Virgen María: por las lágrimas que derramaste y el dolor que sentiste al perder a tu Hijo; tres días buscándolo angustiada; pensando qué le habría podido ocurrir en una edad en que todavía dependía de tu cuidado y de San José; te acompañamos en este dolor. Y, por los méritos del mismo, haz que los jóvenes no se pierdan por malos caminos.',
-  },
-  {
-    titulo: 'El Encuentro de María con Jesús en el Calvario',
-    cita: 'Lc 23, 27-28',
-    meditacion: 'Le seguía una gran multitud del pueblo y de mujeres que se golpeaban el pecho y lo lloraban. Jesús se volvió hacia ellas y les dijo: "Hijas de Jerusalén, no lloréis por mí; llorad más bien por vosotras y por vuestros hijos."',
-    oracion: REZA_SD_TEXT,
-  },
-  {
-    titulo: 'María al pie de la Cruz',
-    cita: 'Jn 19, 25-27',
-    meditacion: 'Junto a la cruz de Jesús estaban su madre, y la hermana de su madre, y María Magdalena. Jesús, al ver a su madre y junto a ella al discípulo a quien amaba, dijo a su madre: "Mujer, ahí tienes a tu hijo." Luego dijo al discípulo: "Ahí tienes a tu madre."',
-    oracion: REZA_SD_TEXT,
-  },
-  {
-    titulo: 'Jesús bajado de la Cruz',
-    cita: 'Jn 19, 32-34',
-    meditacion: 'Llegaron a Jesús y, viendo que ya había muerto, no le quebraron las piernas, sino que uno de los soldados le atravesó el costado con una lanza, y al instante brotó sangre y agua. El que lo vio da testimonio, y su testimonio es verdadero.',
-    oracion: REZA_SD_TEXT,
-  },
-  {
-    titulo: 'El Entierro de Jesús',
-    cita: 'Jn 19, 41-42',
-    meditacion: 'Había un huerto en el lugar donde le habían crucificado, y en el huerto un sepulcro nuevo en el que todavía no habían puesto a nadie. Allí, pues, depositaron a Jesús, por ser el día de la Preparación de los judíos y porque el sepulcro estaba cerca.',
-    oracion: REZA_SD_TEXT,
-  },
-]
-
-const PRIMER_MISTERIO_MEDITACIONES = [
-  '“En verdad os digo, quedaréis tristes, pero vuestra tristeza se volverá en gozo.”',
-  '“Volveré de nuevo, y se alegrará vuestro corazón, y nadie os quitará vuestra alegría.”',
-  '“Muy de mañana, las mujeres fueron al sepulcro, con aromas que habían preparado.”',
-  '“Un ángel bajó del cielo, e hizo rodar la piedra del sepulcro y se sentó sobre ella.”',
-  '“Sé que buscáis a Jesús, el Crucificado: no está aquí.”',
-  '“Ha resucitado de entre los muertos. Venid y ved el lugar en donde lo habían colocado.”',
-  '“Él os precederá en Galilea; allí lo veréis.”',
-  '“Ellas abandonaron el sepulcro llenas de gozo.”',
-  '“Yo soy la resurrección y la vida. El que cree en mí, aunque haya muerto, vivirá.”',
-  '“El que vive y cree en mí, no morirá para siempre.”',
-]
-
-const SEGUNDO_MISTERIO_MEDITACIONES = [
-  '“Jesús llevó a sus discípulos hasta cerca de Betania, y levantando sus manos, los bendijo.”',
-  '“Les dijo: Me ha sido dado todo el poder en el cielo y en la tierra.”',
-  '“Id a todas las naciones y haced discípulos.”',
-  '“Bautizándolos en el nombre del Padre, y del Hijo, y del Espíritu Santo.”',
-  '“Enseñándoles a cumplir todo lo que os he mandado.”',
-  '“El que crea y se bautice se salvará.”',
-  '“El que no crea será condenado.”',
-  '“Yo estaré con vosotros hasta el fin del mundo.”',
-  '“Dicho esto, fue levantado en presencia de ellos, y una nube lo ocultó a sus ojos.”',
-  '"El Señor Jesús subió al cielo y está a la derecha del Padre."',
-]
-
-const TERCER_MISTERIO_MEDITACIONES = [
-  '"El día de Pentecostés, se encontraban todos juntos en un mismo lugar."',
-  '"De repente, vino del cielo un ruido, como una ráfaga de viento impetuoso, que llenó toda la casa."',
-  '"Vieron aparecer unas como lenguas de fuego, que se posaron sobre cada uno de ellos."',
-  '"Todos se llenaron del Espíritu Santo, y hablaban de las maravillas de Dios."',
-  '"Había en Jerusalén muchos hombres piadosos, venidos de todas las naciones."',
-  '"Pedro, presentándose con los Once, levantó la voz."',
-  '"Les dijo: Arrepentíos y hacéos bautizar, y recibiréis el don del Espíritu Santo."',
-  '"Los que acogieron sus palabras se hicieron bautizar, y aquel día se juntaron unos tres mil."',
-  '"Envía tu Espíritu y serán creados, y se renovará la faz de la tierra."',
-  '"Ven, Espíritu Santo, llena los corazones de tus fieles y enciende en ellos el fuego de tu amor."',
-]
-
-const CUARTO_MISTERIO_MEDITACIONES = [
-  '"Levántate, amada mía, hermosa mía, y ven.”',
-  '"¿Quién es esta que surge como aurora, hermosa como la luna y resplandeciente como el sol?”',
-  '"Muéstrame tu semblante y déjame oír tu voz.”',
-  '"Desbordo de gozo con el Señor, porque me ha vestido con un traje de gala.”',
-  '"Venid a ver las obras del Señor, las maravillas que hace en la tierra.”',
-  '"Ya no te llamarán abandonada, te llamarán favorita, porque el Señor te prefiere a ti.”',
-  '"Me alegro con mi Dios: me ha envuelto con un manto de triunfo.”',
-  '"Bendita eres, hija del Altísimo, más que todas las mujeres de la tierra.”',
-  '"Tú eres la gloria de Jerusalén, la alegría de Israel, y el honor de nuestra raza.”',
-  '"Tu alabanza estará, siempre, en boca de todos.”',
-]
-
-const QUINTO_MISTERIO_MEDITACIONES = [
-  '"Yo haré derivar hacia ella, como un río, la paz."',
-  '"Ha aparecido, en el cielo, una señal prodigiosa: una mujer, vestida de sol, y la luna bajo sus pies."',
-  '"El que siga sus caminos encontrará el favor de Dios."',
-  '"Jamás se ocultará, y todos los hombres alabarán el poder de Dios."',
-  '"Te doy las gracias de todo corazón, proclamando tus maravillas."',
-  '"Abridme las puertas del triunfo, y entraré para dar gracias a Dios."',
-  '"Cantaré a mi Dios un cántico nuevo: Tú eres grande y glorioso."',
-  '"Gloria a Dios para siempre, goce el Señor con sus obras."',
-  '"En Caná enseñó María el camino para conseguir la gracia: Haced lo que Él os diga."',
-  '"Salve, Madre de Misericordia, protégenos contra todo mal."',
-]
-
-// Misterios Dolorosos
-const DOLOROSO_1_MEDITACIONES = [
-  '"Jesús fue con ellos a un huerto, llamado Getsemaní."',
-  '"Les dijo: Mi alma está triste hasta la muerte; quedaos aquí y velad conmigo."',
-  '"Adelantándose un poco, cayó rostro en tierra, orando."',
-  '"Padre mío, si es posible, pase de mí este cáliz."',
-  '"Pero no sea como yo quiero, sino como quieres Tú."',
-  '"Vino a sus discípulos y los halló dormidos."',
-  '"Velad y orad para que no entréis en tentación."',
-  '"El espíritu está pronto, pero la carne es débil."',
-  '"Se le apareció un ángel del cielo que le confortaba."',
-  '"Entró en agonía, y su sudor se hizo como gotas de sangre."',
-]
-
-const DOLOROSO_2_MEDITACIONES = [
-  '"Pilato tomó a Jesús y lo mandó azotar."',
-  '"Él fue traspasado por nuestras iniquidades."',
-  '"Fue molido por nuestros pecados."',
-  '"El castigo, precio de nuestra paz, cayó sobre Él."',
-  '"Y en sus llagas hemos sido curados."',
-  '"Se ofreció porque Él mismo lo quiso."',
-  '"Como cordero llevado al matadero, no abrió la boca."',
-  '"Maltratado, se humillaba y no abría la boca."',
-  '"Por las fatigas de su alma, verá luz."',
-  '"Él cargó con los pecados de muchos."',
-]
-
-const DOLOROSO_3_MEDITACIONES = [
-  '"Los soldados, tejiendo una corona de espinas, se la pusieron en la cabeza."',
-  '"Y le vistieron un manto de púrpura."',
-  '"Y le decían: ¡Salve, Rey de los judíos!"',
-  '"Y le daban bofetadas."',
-  '"Pilato salió y les dijo: Aquí os lo traigo fuera."',
-  '"Jesús salió fuera llevando la corona de espinas y el manto de púrpura."',
-  '"Pilato les dijo: He aquí el hombre."',
-  '"No tenía apariencia ni belleza para que lo mirásemos."',
-  '"Despreciado y abandonado de los hombres."',
-  '"Varón de dolores y experimentado en el sufrimiento."',
-]
-
-const DOLOROSO_4_MEDITACIONES = [
-  '"Llevando su propia cruz, salió hacia el Calvario."',
-  '"Le seguía una gran multitud del pueblo y de mujeres."',
-  '"Jesús les dijo: Hijas de Jerusalén, no lloréis por mí."',
-  '"Llorad más bien por vosotras y por vuestros hijos."',
-  '"Obligaron a un tal Simón de Cirene a llevar la cruz."',
-  '"El que quiera venir en pos de mí, niéguese a sí mismo."',
-  '"Tome su cruz cada día y sígame."',
-  '"Si el grano de trigo no cae en tierra y muere, queda solo."',
-  '"Pero si muere, da mucho fruto."',
-  '"El que ama su vida la perderá."',
-]
-
-const DOLOROSO_5_MEDITACIONES = [
-  '"Llegados al lugar llamado Calvario, lo crucificaron."',
-  '"Jesús decía: Padre, perdónalos, porque no saben lo que hacen."',
-  '"Uno de los malhechores le decía: Acuérdate de mí cuando llegues a tu Reino."',
-  '"Jesús le dijo: Hoy estarás conmigo en el Paraíso."',
-  '"Viendo a su Madre y al discípulo, dijo: Mujer, ahí tienes a tu hijo."',
-  '"Y al discípulo: Ahí tienes a tu Madre."',
-  '"Jesús exclamó: Dios mío, Dios mío, ¿por qué me has abandonado?"',
-  '"Tengo sed."',
-  '"Todo está consumado."',
-  '"Padre, en tus manos encomiendo mi espíritu."',
-]
-
-// Misterios Gozosos
-const GOZOSO_1_MEDITACIONES = [
-  '"El ángel Gabriel fue enviado a una virgen llamada María."',
-  '"El ángel le dijo: Alégrate, llena de gracia, el Señor está contigo."',
-  '"No temas, María, porque has hallado gracia delante de Dios."',
-  '"Concebirás y darás a luz un hijo, y le pondrás por nombre Jesús."',
-  '"El Espíritu Santo vendrá sobre ti."',
-  '"Por eso el Santo que nacerá será llamado Hijo de Dios."',
-  '"María dijo: He aquí la esclava del Señor."',
-  '"Hágase en mí según tu palabra."',
-  '"Y el Verbo se hizo carne y habitó entre nosotros."',
-  '"Y hemos visto su gloria, gloria del Unigénito del Padre."',
-]
-
-const GOZOSO_2_MEDITACIONES = [
-  '"María fue a la montaña, a una ciudad de Judá."',
-  '"Entró en casa de Zacarías y saludó a Isabel."',
-  '"Al oír Isabel el saludo de María, el niño saltó en su seno."',
-  '"Isabel quedó llena del Espíritu Santo."',
-  '"Bendita tú entre las mujeres, y bendito el fruto de tu vientre."',
-  '"¿De dónde a mí que la madre de mi Señor venga a mí?"',
-  '"Bienaventurada la que ha creído."',
-  '"María dijo: Proclama mi alma la grandeza del Señor."',
-  '"Se alegra mi espíritu en Dios, mi Salvador."',
-  '"Desde ahora me felicitarán todas las generaciones."',
-]
-
-const GOZOSO_3_MEDITACIONES = [
-  '"José y María subieron a Belén para empadronarse."',
-  '"Estando allí, se cumplieron los días de su parto."',
-  '"Dio a luz a su hijo primogénito."',
-  '"Lo envolvió en pañales y lo acostó en un pesebre."',
-  '"Porque no había lugar para ellos en la posada."',
-  '"Había en la región unos pastores que velaban sus rebaños."',
-  '"Un ángel del Señor se les apareció."',
-  '"Les dijo: Os anuncio una gran alegría: os ha nacido un Salvador."',
-  '"Gloria a Dios en las alturas y paz en la tierra."',
-  '"Fueron aprisa y encontraron a María, a José y al niño."',
-]
-
-const GOZOSO_4_MEDITACIONES = [
-  '"Cuando se cumplieron los días de la purificación, lo llevaron a Jerusalén."',
-  '"Para presentarlo al Señor."',
-  '"Había un hombre llamado Simeón, justo y piadoso."',
-  '"Esperaba la consolación de Israel."',
-  '"Tomó al niño en brazos y bendijo a Dios."',
-  '"Ahora, Señor, puedes dejar ir a tu siervo en paz."',
-  '"Porque han visto mis ojos tu salvación."',
-  '"Luz para iluminar a las naciones y gloria de tu pueblo Israel."',
-  '"Simeón les bendijo y dijo a María su madre."',
-  '"Una espada atravesará tu alma."',
-]
-
-const GOZOSO_5_MEDITACIONES = [
-  '"Cuando Jesús tenía doce años, subieron a Jerusalén."',
-  '"Al regresar, el niño Jesús se quedó en Jerusalén."',
-  '"No lo echaron de menos sus padres."',
-  '"Al cabo de tres días lo encontraron en el templo."',
-  '"Sentado entre los maestros, escuchándolos y preguntándoles."',
-  '"Todos estaban asombrados de su inteligencia y respuestas."',
-  '"Su madre le dijo: Hijo, ¿por qué nos has hecho esto?"',
-  '"Jesús les dijo: ¿No sabíais que debo ocuparme de los asuntos de mi Padre?"',
-  '"Bajó con ellos y les estaba sujeto."',
-  '"María guardaba todas estas cosas en su corazón."',
-]
-
-// Misterios Luminosos
-const LUMINOSO_1_MEDITACIONES = [
-  '"Jesús vino de Galilea al Jordán, para ser bautizado por Juan."',
-  '"Juan se resistía diciendo: Soy yo quien necesita ser bautizado por ti."',
-  '"Jesús le respondió: Conviene que cumplamos toda justicia."',
-  '"Bautizado Jesús, salió del agua."',
-  '"Se abrieron los cielos."',
-  '"Vio al Espíritu de Dios que bajaba como paloma."',
-  '"Y venía sobre Él."',
-  '"Se oyó una voz del cielo que decía."',
-  '"Este es mi Hijo amado."',
-  '"En quien me complazco."',
-]
-
-const LUMINOSO_2_MEDITACIONES = [
-  '"Se celebraba una boda en Caná de Galilea."',
-  '"Estaba allí la madre de Jesús."',
-  '"También fue invitado Jesús con sus discípulos."',
-  '"Faltó el vino, y la madre de Jesús le dijo: No tienen vino."',
-  '"Jesús le respondió: «Mujer, ¿qué tenemos que ver nosotros? Mi hora no ha llegado todavía»"',
-  '"Pero su madre dijo a los sirvientes: «Hagan todo lo que él les diga»"',
-  '"Jesús dijo a los sirvientes: «Llenen de agua estas tinajas». Y las llenaron hasta el borde."',
-  '"«Saquen ahora, agregó Jesús, y lleven al encargado del banquete». Así lo hicieron."',
-  '"El encargado probó el agua cambiada en vino."',
-  '"Este fue el primer signo de Jesús, y manifestó su gloria."',
-]
-
-const LUMINOSO_3_MEDITACIONES = [
-  '"Jesús recorría toda Galilea, predicando el Evangelio del Reino."',
-  '"Decía: Convertíos, porque está cerca el Reino de los Cielos."',
-  '"Bienaventurados los pobres de espíritu."',
-  '"Bienaventurados los limpios de corazón, porque ellos verán a Dios."',
-  '"Bienaventurados los misericordiosos."',
-  '"Bienaventurados los que trabajan por la paz."',
-  '"Vosotros sois la luz del mundo."',
-  '"Brille así vuestra luz ante los hombres."',
-  '"Amad a vuestros enemigos y orad por los que os persiguen."',
-  '"Sed perfectos como vuestro Padre celestial es perfecto."',
-]
-
-const LUMINOSO_4_MEDITACIONES = [
-  '"Jesús tomó consigo a Pedro, Santiago y Juan."',
-  '"Los llevó a un monte alto, aparte."',
-  '"Se transfiguró delante de ellos."',
-  '"Su rostro resplandeció como el sol."',
-  '"Sus vestidos se volvieron blancos como la luz."',
-  '"Se les aparecieron Moisés y Elías conversando con Él."',
-  '"Pedro dijo: Señor, bueno es estarnos aquí."',
-  '"Una nube luminosa los cubrió."',
-  '"Una voz desde la nube dijo: Este es mi Hijo amado, escuchadlo."',
-  '"Los discípulos cayeron rostro en tierra, llenos de temor."',
-]
-
-const LUMINOSO_5_MEDITACIONES = [
-  '"Jesús tomó pan, lo bendijo, lo partió y lo dio a sus discípulos."',
-  '"Dijo: Tomad, comed, esto es mi Cuerpo."',
-  '"Tomó el cáliz, dio gracias y se lo dio."',
-  '"Dijo: Bebed todos de él."',
-  '"Porque esta es mi Sangre de la Alianza."',
-  '"Que será derramada por muchos para remisión de los pecados."',
-  '"Haced esto en memoria mía."',
-  '"Yo soy el pan de vida."',
-  '"El que come mi carne y bebe mi sangre tiene vida eterna."',
-  '"Yo le resucitaré en el último día."',
-]
-
-// Biblical citations for each mystery
-const CITAS_BIBLICAS: Record<string, Record<number, string>> = {
-  gozosos: {
-    1: 'Lc. 1, 26-38',
-    2: 'Lc. 1, 29-45',
-    3: 'Lc. 2, 1-7',
-    4: 'Lc. 2, 22-24. 33-35',
-    5: 'Lc. 2, 41-51',
-  },
-  luminosos: {
-    1: 'Mt. 3, 13-17',
-    2: 'Jn. 2, 1-12',
-    3: 'Lc. 4, 14-21; Mc. 1, 14-15',
-    4: 'Lc. 9, 28-36; Mt. 17, 1-9',
-    5: 'Mt. 26, 26-29; Mc. 14, 22-25',
-  },
-  dolorosos: {
-    1: 'Mt. 26, 36-46; Mc. 14, 32-37',
-    2: 'Jn. 19, 1; Mc. 15, 13-15',
-    3: 'Jn. 19, 2-7; Mc. 15, 16-20',
-    4: 'Jn. 19, 16-17; Mt. 27, 21-22; Lc. 23, 26-32',
-    5: 'Jn. 19, 18-36; Mc. 15, 23-39; Lc. 23, 33-38',
-  },
-  gloriosos: {
-    1: 'Jn. 20, 1-10; Mt. 28, 1-8; Mc. 16, 5-7',
-    2: 'Lc. 24, 50-53; Mc. 16, 19; Hech. 1, 8-11',
-    3: 'Hech. 1, 12-14; Hech 2, 1-4',
-    4: 'Jn. 14, 1-3; Lc. 1, 37',
-    5: 'Lc. 1, 46-55',
-  },
-}
-
-// Per-mystery meditation arrays (one line per Hail Mary), used by both the v1
-// card view and the v2 decade screen.
-const MEDITACIONES_ES: Record<string, Record<number, string[]>> = {
-  gloriosos: { 1: PRIMER_MISTERIO_MEDITACIONES, 2: SEGUNDO_MISTERIO_MEDITACIONES, 3: TERCER_MISTERIO_MEDITACIONES, 4: CUARTO_MISTERIO_MEDITACIONES, 5: QUINTO_MISTERIO_MEDITACIONES },
-  dolorosos: { 1: DOLOROSO_1_MEDITACIONES, 2: DOLOROSO_2_MEDITACIONES, 3: DOLOROSO_3_MEDITACIONES, 4: DOLOROSO_4_MEDITACIONES, 5: DOLOROSO_5_MEDITACIONES },
-  gozosos:   { 1: GOZOSO_1_MEDITACIONES, 2: GOZOSO_2_MEDITACIONES, 3: GOZOSO_3_MEDITACIONES, 4: GOZOSO_4_MEDITACIONES, 5: GOZOSO_5_MEDITACIONES },
-  luminosos: { 1: LUMINOSO_1_MEDITACIONES, 2: LUMINOSO_2_MEDITACIONES, 3: LUMINOSO_3_MEDITACIONES, 4: LUMINOSO_4_MEDITACIONES, 5: LUMINOSO_5_MEDITACIONES },
-}
-const MEDITACIONES_EN: Record<string, Record<number, string[]>> = {
-  gloriosos: { 1: GLORIOUS_1_EN_MEDITACIONES, 2: GLORIOUS_2_EN_MEDITACIONES, 3: GLORIOUS_3_EN_MEDITACIONES, 4: GLORIOUS_4_EN_MEDITACIONES, 5: GLORIOUS_5_EN_MEDITACIONES },
-  dolorosos: { 1: SORROWFUL_1_EN_MEDITACIONES, 2: SORROWFUL_2_EN_MEDITACIONES, 3: SORROWFUL_3_EN_MEDITACIONES, 4: SORROWFUL_4_EN_MEDITACIONES, 5: SORROWFUL_5_EN_MEDITACIONES },
-  gozosos:   { 1: JOYFUL_1_EN_MEDITACIONES, 2: JOYFUL_2_EN_MEDITACIONES, 3: JOYFUL_3_EN_MEDITACIONES, 4: JOYFUL_4_EN_MEDITACIONES, 5: JOYFUL_5_EN_MEDITACIONES },
-  luminosos: { 1: LUMINOUS_1_EN_MEDITACIONES, 2: LUMINOUS_2_EN_MEDITACIONES, 3: LUMINOUS_3_EN_MEDITACIONES, 4: LUMINOUS_4_EN_MEDITACIONES, 5: LUMINOUS_5_EN_MEDITACIONES },
-}
-function meditacionAt(idioma: 'es' | 'en', mysteryId: string, misterioNum: number, aveIndex: number): string | null {
-  const arr = (idioma === 'en' ? MEDITACIONES_EN : MEDITACIONES_ES)[mysteryId]?.[misterioNum]
-  if (!arr || arr.length === 0) return null
-  return arr[Math.min(Math.max(aveIndex, 0), arr.length - 1)]
-}
-
-// Deep links for reviewing v2 screens directly: ?flow=v2&screen=inicio|decena|cierre|final
-// ('ajustes' opens the settings menu and is handled in an effect).
-function v2DeepLinkScreen(): Screen | null {
-  try {
-    const q = new URLSearchParams(window.location.search)
-    if (q.get('flow') !== 'v2') return null
-    const s = q.get('screen')
-    if (!s) return null
-    const list = buildStepsV2()
-    const idx = (id: string) => Math.max(0, list.findIndex((st) => st.id === id))
-    if (s === 'inicio') return { kind: 'step', stepIndex: 0, sequenceIndex: 0 }
-    if (s === 'decena') return { kind: 'step', stepIndex: idx('primer-misterio'), sequenceIndex: 0 }
-    if (s === 'cierre') return { kind: 'step', stepIndex: idx('la-salve'), sequenceIndex: 0 }
-    if (s === 'final') return { kind: 'done' }
-  } catch { /* noop */ }
-  return null
-}
-
-type Screen =
-  | { kind: 'splash' }
-  | { kind: 'step'; stepIndex: number; sequenceIndex: number }
-  | { kind: 'done' }
-  | { kind: 'standalone'; prayerId: 'letanias' | 'salve' | 'divina-misericordia' | 'siete-dolores'; stepIndex: number }
+import {
+  PRIMER_MISTERIO_MEDITACIONES, SEGUNDO_MISTERIO_MEDITACIONES, TERCER_MISTERIO_MEDITACIONES, CUARTO_MISTERIO_MEDITACIONES, QUINTO_MISTERIO_MEDITACIONES,
+  DOLOROSO_1_MEDITACIONES, DOLOROSO_2_MEDITACIONES, DOLOROSO_3_MEDITACIONES, DOLOROSO_4_MEDITACIONES, DOLOROSO_5_MEDITACIONES,
+  GOZOSO_1_MEDITACIONES, GOZOSO_2_MEDITACIONES, GOZOSO_3_MEDITACIONES, GOZOSO_4_MEDITACIONES, GOZOSO_5_MEDITACIONES,
+  LUMINOSO_1_MEDITACIONES, LUMINOSO_2_MEDITACIONES, LUMINOSO_3_MEDITACIONES, LUMINOSO_4_MEDITACIONES, LUMINOSO_5_MEDITACIONES,
+  CITAS_BIBLICAS, meditacionAt,
+} from './data/meditaciones'
+import { SIETE_DOLORES_DATA } from './data/sieteDolores'
 
 export default function App() {
   const [mystery, setMystery] = useState(() => getMysteryOfDay())
@@ -554,7 +179,6 @@ export default function App() {
   }, [showMeditaciones])
 
   const [v2PapaOpen, setV2PapaOpen] = useState(false)
-  const [v2PadreOpen, setV2PadreOpen] = useState(false)
 
   const [idioma, setIdioma] = useState<'es' | 'en'>(() => {
     if (typeof window === 'undefined') return 'es'
@@ -1674,15 +1298,19 @@ export default function App() {
       )
     }
 
-    // Decade (segment 1..5). v2 decade items: avemaria-1..10 (seq 0..9), gloria (seq 10).
+    // Decade (segment 1..5). v2 decade items: padre-nuestro (seq 0),
+    // avemaria-1..10 (seq 1..10), gloria (seq 11).
     const seqIdx = screen.sequenceIndex
-    const atGloria = seqIdx >= 10
-    const beadsFilled = Math.min(seqIdx, 10)
+    const atPadre = seqIdx === 0
+    const atGloria = seqIdx >= 11
+    const beadsFilled = Math.max(0, Math.min(seqIdx - 1, 10))
     const fraction = beadsFilled / 10
     const remaining = v2RemainingMin(segment, fraction)
     const title = MYSTERY_NAMES[mystery.id].es[misterioNum - 1]
     const cita = CITAS_BIBLICAS[mystery.id]?.[misterioNum] ?? ''
-    const meditation = showMeditaciones ? meditacionAt(idioma, mystery.id, misterioNum, beadsFilled) : null
+    const meditation = showMeditaciones && !atGloria && !atPadre
+      ? meditacionAt(idioma, mystery.id, misterioNum, seqIdx - 1)
+      : null
     const nextLabel = misterioNum < 5 ? 'Siguiente misterio' : 'Ir al cierre'
 
     return (
@@ -1698,29 +1326,30 @@ export default function App() {
         <img src={v2DecadeImage(misterioNum)} alt={title} className="mt-4 h-[180px] w-full rounded-2xl border border-[var(--rv-border)] object-cover" draggable={false} />
         {meditation ? <p className="mt-4 text-center text-[18px] italic leading-relaxed text-[var(--rv-ink-muted)]">{meditation}</p> : null}
 
-        <button type="button" onClick={() => setV2PadreOpen(v => !v)} className="mt-5 flex w-full items-center justify-between rounded-2xl border border-[var(--rv-border)] px-5 py-3.5 text-left">
-          <span className="text-[19px] font-medium">Padre nuestro</span>
-          <span className="text-[15px] text-[var(--rv-ink-muted)]">{v2PadreOpen ? 'Ocultar' : 'Toca para leer'}</span>
-        </button>
-        {v2PadreOpen ? <p className="mt-2 whitespace-pre-line rounded-2xl bg-white/50 px-5 py-4 leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('padre-nuestro', PADRE_NUESTRO)}</p> : null}
-
-        {atGloria ? (
-          <div className="mt-4 rounded-2xl border border-[var(--rv-border)] bg-white/55 p-5">
-            <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Gloria</div>
-            <p className="mt-1 whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('gloria', GLORIA_V2)}</p>
-            {fatimaJaculatoria ? (
-              <>
-                <div className="mt-4 text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Oración de Fátima</div>
-                <p className="mt-1 whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('fatima', ORACION_FATIMA)}</p>
-              </>
-            ) : null}
-          </div>
-        ) : (
-          <div className="mt-4 rounded-2xl border border-[var(--rv-border)] bg-white/55 p-5">
-            <div className="text-[19px] font-medium">Ave María</div>
-            <p className="mt-1 whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('avemaria-1', AVE_MARIA)}</p>
-          </div>
-        )}
+        <div className="mt-5 rounded-2xl border border-[var(--rv-border)] bg-white/55 p-5">
+          {atPadre ? (
+            <>
+              <div className="text-[19px] font-medium">Padre nuestro</div>
+              <p className="mt-1 whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('padre-nuestro', PADRE_NUESTRO)}</p>
+            </>
+          ) : atGloria ? (
+            <>
+              <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Gloria</div>
+              <p className="mt-1 whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('gloria', GLORIA_V2)}</p>
+              {fatimaJaculatoria ? (
+                <>
+                  <div className="mt-4 text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Oración de Fátima</div>
+                  <p className="mt-1 whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('fatima', ORACION_FATIMA)}</p>
+                </>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <div className="text-[19px] font-medium">Ave María</div>
+              <p className="mt-1 whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('avemaria-1', AVE_MARIA)}</p>
+            </>
+          )}
+        </div>
 
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--rv-border)] bg-white px-4 pb-6 pt-3">
           <div className="mx-auto max-w-xl">
@@ -1735,7 +1364,7 @@ export default function App() {
               data-testid="prayer-advance"
               className="w-full rounded-2xl bg-[#8a6d2f] px-6 py-4 text-[20px] font-semibold text-white hover:bg-[#785d28]"
             >
-              {atGloria ? nextLabel : 'Amén'}
+              {atGloria ? nextLabel : 'Siguiente'}
             </button>
           </div>
         </div>
@@ -3578,228 +3207,37 @@ export default function App() {
       ) : null}
 
       {/* Global menu — full-viewport drawer on mobile, dropdown popover on desktop */}
-      {globalMenuOpen ? (
-        <>
-          {/* Desktop click-outside backdrop */}
-          <div
-            className="fixed inset-0 z-40 hidden md:block"
-            onClick={() => setGlobalMenuOpen(false)}
-          />
-          <div className="fixed inset-0 z-50 flex flex-col bg-white md:inset-auto md:right-8 md:top-14 md:max-h-[calc(100vh-5rem)] md:w-[400px] md:overflow-hidden md:rounded-xl md:border md:border-[var(--rv-border)] md:shadow-2xl">
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-[var(--rv-border)] px-5 pb-4 pt-10 md:pt-4">
-            <span className="text-xl font-semibold text-[var(--rv-ink)]">
-              {idioma === 'en' ? 'Menu' : 'Menú'}
-            </span>
-            <button
-              type="button"
-              onClick={() => setGlobalMenuOpen(false)}
-              className="-mr-2 p-2 text-[var(--rv-ink-muted)]"
-              aria-label={idioma === 'en' ? 'Close' : 'Cerrar'}
-            >
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </button>
-          </div>
-
-          {/* Scrollable content */}
-          <div className="flex-1 overflow-y-auto">
-
-            {/* ── Mysteries accordion ── */}
-            <button
-              type="button"
-              onClick={() => setMenuMysteriesOpen(v => !v)}
-              className="flex w-full items-center justify-between px-5 py-4 hover:bg-[rgba(178,152,95,0.08)]"
-            >
-              <span className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[var(--rv-ink-muted)]">
-                {idioma === 'en' ? 'Mysteries' : 'Misterios'}
-              </span>
-              <svg
-                width="18" height="18" viewBox="0 0 24 24" fill="none"
-                className={'text-[var(--rv-ink-muted)] transition-transform duration-200 ' + (menuMysteriesOpen ? 'rotate-180' : '')}
-              >
-                <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </button>
-            {menuMysteriesOpen ? (
-              <div className="border-t border-[var(--rv-border)]">
-                {([
-                  { id: 'gozosos',   es: 'Misterios Gozosos',   en: 'Joyful Mysteries',    daysEs: 'Lun · Sáb', daysEn: 'Mon · Sat' },
-                  { id: 'dolorosos', es: 'Misterios Dolorosos', en: 'Sorrowful Mysteries', daysEs: 'Mar · Vie', daysEn: 'Tue · Fri' },
-                  { id: 'gloriosos', es: 'Misterios Gloriosos', en: 'Glorious Mysteries',  daysEs: 'Mié · Dom', daysEn: 'Wed · Sun' },
-                  { id: 'luminosos', es: 'Misterios Luminosos', en: 'Luminous Mysteries',  daysEs: 'Jue',       daysEn: 'Thu' },
-                ] as const).map(m => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    className="flex w-full items-center justify-between px-5 py-4 hover:bg-[rgba(178,152,95,0.08)] active:bg-[rgba(178,152,95,0.15)]"
-                    onClick={() => {
-                      setMystery(MYSTERIES[m.id])
-                      setIsManuallySelected(true)
-                      if (screen.kind !== 'splash') navigate({ kind: 'splash' })
-                      setGlobalMenuOpen(false)
-                    }}
-                  >
-                    <span className="text-[18px]">{idioma === 'en' ? m.en : m.es}</span>
-                    <span className="text-[18px] text-[var(--rv-ink-muted)]">{idioma === 'en' ? m.daysEn : m.daysEs}</span>
-                  </button>
-                ))}
-              </div>
-            ) : null}
-
-            <div className="mx-5 border-t border-[var(--rv-border)]" />
-
-            {/* ── Prayers accordion ── */}
-            <button
-              type="button"
-              onClick={() => setMenuPrayersOpen(v => !v)}
-              className="flex w-full items-center justify-between px-5 py-4 hover:bg-[rgba(178,152,95,0.08)]"
-            >
-              <span className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[var(--rv-ink-muted)]">
-                {idioma === 'en' ? 'Prayers' : 'Oraciones'}
-              </span>
-              <svg
-                width="18" height="18" viewBox="0 0 24 24" fill="none"
-                className={'text-[var(--rv-ink-muted)] transition-transform duration-200 ' + (menuPrayersOpen ? 'rotate-180' : '')}
-              >
-                <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </button>
-            {menuPrayersOpen ? (
-              <div className="border-t border-[var(--rv-border)]">
-                {([
-                  { id: 'divina-misericordia', es: 'Coronilla de la Divina Misericordia', en: 'Chaplet of Divine Mercy' },
-                  { id: 'siete-dolores', es: 'Rosario de los Siete Dolores', en: 'Seven Sorrows Rosary' },
-                  { id: 'letanias', es: 'Letanías a la Virgen', en: 'Litany of the Virgin' },
-                  { id: 'salve', es: 'Salve', en: 'Hail Holy Queen' },
-                ] as const).map(p => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className="w-full px-5 py-4 text-left text-[18px] hover:bg-[rgba(178,152,95,0.08)] active:bg-[rgba(178,152,95,0.15)]"
-                    onClick={() => {
-                      navigate({ kind: 'standalone', prayerId: p.id, stepIndex: 0 })
-                      setGlobalMenuOpen(false)
-                    }}
-                  >
-                    {idioma === 'en' ? p.en : p.es}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-
-            <div className="mx-5 border-t border-[var(--rv-border)]" />
-
-            {/* ── Settings accordion (open by default) ── */}
-            <button
-              type="button"
-              onClick={() => setMenuSettingsOpen(v => !v)}
-              className="flex w-full items-center justify-between px-5 py-4 hover:bg-[rgba(178,152,95,0.08)]"
-            >
-              <span className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[var(--rv-ink-muted)]">
-                {idioma === 'en' ? 'Settings' : 'Configuración'}
-              </span>
-              <svg
-                width="18" height="18" viewBox="0 0 24 24" fill="none"
-                className={'text-[var(--rv-ink-muted)] transition-transform duration-200 ' + (menuSettingsOpen ? 'rotate-180' : '')}
-              >
-                <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </button>
-            {menuSettingsOpen ? (
-              <div className="border-t border-[var(--rv-border)]">
-                <div className="flex items-center justify-between px-5 py-4">
-                  <span className="text-[18px]">{idioma === 'en' ? 'Meditations' : 'Meditaciones'}</span>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={showMeditaciones}
-                    onClick={() => setShowMeditaciones(v => !v)}
-                    className={'relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 ' + (showMeditaciones ? 'bg-[#b2985f]' : 'bg-[rgba(26,26,26,0.2)]')}
-                  >
-                    <span className={'inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ' + (showMeditaciones ? 'translate-x-6' : 'translate-x-1')} />
-                  </button>
-                </div>
-                {flowVersion === 'v2' ? (
-                  <>
-                    {([
-                      { label: 'Inicio tradicional', on: inicioTradicional, toggle: () => setInicioTradicional(v => !v) },
-                      { label: 'Jaculatoria de Fátima', on: fatimaJaculatoria, toggle: () => setFatimaJaculatoria(v => !v) },
-                      { label: 'Ofrecer letanías', on: ofrecerLetanias, toggle: () => setOfrecerLetanias(v => !v) },
-                      { label: 'Ofrecer oración por el Papa', on: ofrecerPapa, toggle: () => setOfrecerPapa(v => !v) },
-                    ]).map(row => (
-                      <div key={row.label} className="flex items-center justify-between px-5 py-4">
-                        <span className="text-[18px]">{row.label}</span>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={row.on}
-                          aria-label={row.label}
-                          onClick={row.toggle}
-                          className={'relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 ' + (row.on ? 'bg-[#b2985f]' : 'bg-[rgba(26,26,26,0.2)]')}
-                        >
-                          <span className={'inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ' + (row.on ? 'translate-x-6' : 'translate-x-1')} />
-                        </button>
-                      </div>
-                    ))}
-                  </>
-                ) : null}
-                <div className="mx-5 border-t border-[var(--rv-border)]" />
-                <div className="flex items-center justify-between px-5 py-4">
-                  <span className="text-[18px]">{idioma === 'en' ? 'Language' : 'Idioma'}</span>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setIdioma('es')}
-                      className={'rounded-md px-2 py-1 text-2xl ' + (idioma === 'es' ? 'ring-2 ring-[#b2985f] bg-[rgba(178,152,95,0.10)]' : '')}
-                      aria-label="Español"
-                    >🇪🇸</button>
-                    <button
-                      type="button"
-                      onClick={() => setIdioma('en')}
-                      className={'rounded-md px-2 py-1 text-2xl ' + (idioma === 'en' ? 'ring-2 ring-[#b2985f] bg-[rgba(178,152,95,0.10)]' : '')}
-                      aria-label="English"
-                    >🇬🇧</button>
-                  </div>
-                </div>
-                <div className="mx-5 border-t border-[var(--rv-border)]" />
-                <div className="flex items-center justify-between px-5 py-4">
-                  <span className="text-[18px]">{idioma === 'en' ? 'Latin prayers' : 'Oraciones en latín'}</span>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={latinPrayers}
-                    onClick={() => setLatinPrayers(v => !v)}
-                    className={'relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 ' + (latinPrayers ? 'bg-[#b2985f]' : 'bg-[rgba(26,26,26,0.2)]')}
-                  >
-                    <span className={'inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ' + (latinPrayers ? 'translate-x-6' : 'translate-x-1')} />
-                  </button>
-                </div>
-                <div className="mx-5 border-t border-[var(--rv-border)]" />
-                <div className="px-5 py-4">
-                  <span className="text-[18px]">{idioma === 'en' ? 'Text size' : 'Tamaño del texto'}</span>
-                  <div className="mt-3 flex items-center gap-3">
-                    <span className="select-none text-[15px] font-medium text-[var(--rv-ink-muted)]">A</span>
-                    <input
-                      type="range"
-                      min={1}
-                      max={4}
-                      step={1}
-                      value={textSize}
-                      onChange={e => setTextSize(Number(e.target.value))}
-                      className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-[rgba(26,26,26,0.15)] accent-[#b2985f]"
-                    />
-                    <span className="select-none text-[24px] font-medium text-[var(--rv-ink-muted)]">A</span>
-                  </div>
-                </div>
-              </div>
-            ) : null}
-
-          </div>
-        </div>
-        </>
-      ) : null}
+      <GlobalMenu
+        open={globalMenuOpen}
+        idioma={idioma}
+        setIdioma={setIdioma}
+        latinPrayers={latinPrayers}
+        setLatinPrayers={setLatinPrayers}
+        textSize={textSize}
+        setTextSize={setTextSize}
+        showMeditaciones={showMeditaciones}
+        setShowMeditaciones={setShowMeditaciones}
+        menuMysteriesOpen={menuMysteriesOpen}
+        setMenuMysteriesOpen={setMenuMysteriesOpen}
+        menuPrayersOpen={menuPrayersOpen}
+        setMenuPrayersOpen={setMenuPrayersOpen}
+        menuSettingsOpen={menuSettingsOpen}
+        setMenuSettingsOpen={setMenuSettingsOpen}
+        setGlobalMenuOpen={setGlobalMenuOpen}
+        setMystery={setMystery}
+        setIsManuallySelected={setIsManuallySelected}
+        screen={screen}
+        navigate={navigate}
+        flowVersion={flowVersion}
+        inicioTradicional={inicioTradicional}
+        setInicioTradicional={setInicioTradicional}
+        fatimaJaculatoria={fatimaJaculatoria}
+        setFatimaJaculatoria={setFatimaJaculatoria}
+        ofrecerLetanias={ofrecerLetanias}
+        setOfrecerLetanias={setOfrecerLetanias}
+        ofrecerPapa={ofrecerPapa}
+        setOfrecerPapa={setOfrecerPapa}
+      />
 
       <div className={`fixed bottom-0 left-0 right-0${(screen.kind === 'splash' || screen.kind === 'step' || screen.kind === 'done' || (screen.kind === 'standalone' && (screen.prayerId === 'divina-misericordia' || screen.prayerId === 'siete-dolores'))) ? ' md:hidden' : ''}${(useV2Ui && (screen.kind === 'step' || screen.kind === 'done')) ? ' hidden' : ''}`}>
         <div className="w-full rounded-t-3xl border-t border-[rgba(26,26,26,0.10)] bg-white/90 shadow-2xl backdrop-blur">
