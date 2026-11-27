@@ -362,6 +362,46 @@ describe('Barra inferior fija (v2 mobile)', () => {
   })
 })
 
+describe('Volver atrás en la decena (v2)', () => {
+  it('"Atrás" retrocede un paso y vacía la última cuenta; vuelve al Padre nuestro sin eventos duplicados', () => {
+    renderAppV2()
+    clickAdvance() // splash → inicio
+    advanceUntil(() => hasProgress(0)) // decena, Padre nuestro (0 cuentas)
+
+    const filledBeads = () => document.querySelectorAll('[data-testid="v2-bead-filled"]').length
+    const btn = () => screen.getByTestId('prayer-advance')
+    const clickBack = () => {
+      const b = screen.getAllByRole('button', { name: /Atrás/i })[0]
+      act(() => { fireEvent.click(b) })
+      act(() => { vi.advanceTimersByTime(350) })
+    }
+
+    // Avanzar hasta tener 3 Ave Marías rezadas (3 cuentas llenas).
+    while (filledBeads() < 3) {
+      act(() => { fireEvent.click(btn()) })
+      act(() => { vi.advanceTimersByTime(350) })
+    }
+    expect(filledBeads()).toBe(3)
+
+    const startsBefore = named('rosary_start').length
+    const progressBefore = named('rosary_progress').length
+
+    // Volver 4 veces: cada paso vacía la última cuenta hasta llegar al Padre nuestro.
+    clickBack(); expect(filledBeads()).toBe(2)
+    clickBack(); expect(filledBeads()).toBe(1)
+    clickBack(); expect(filledBeads()).toBe(0)
+    clickBack() // ya en el Padre nuestro
+
+    expect(filledBeads()).toBe(0)
+    expect(screen.getAllByText(/Padre nuestro/i).length).toBeGreaterThan(0)
+    expect(btn().textContent?.trim()).toBe('Siguiente')
+
+    // Volver atrás no dispara eventos nuevos.
+    expect(named('rosary_start').length).toBe(startsBefore)
+    expect(named('rosary_progress').length).toBe(progressBefore)
+  })
+})
+
 describe('Deep-links de revisión (v2)', () => {
   it('?screen=decena abre la decena en el Padre nuestro', () => {
     renderApp('/?flow=v2&screen=decena')

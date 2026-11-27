@@ -136,6 +136,33 @@ export default function RosaryV2Mobile({
     </div>
   )
 
+  // Botón "Atrás" cuadrado (56×56) con flecha, mismo borde dorado que el inicio.
+  const squareBack = (
+    <button
+      type="button"
+      onClick={back}
+      aria-label="Atrás"
+      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[var(--rv-border)] text-[var(--rv-ink)] hover:bg-[rgba(26,26,26,0.04)]"
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    </button>
+  )
+
+  // Fila: [Atrás cuadrado] + [botón primario ocupando el resto del ancho].
+  const squareBackRow = (primary: { label: string; onClick: () => void; testid?: boolean }) => (
+    <div className="mx-auto flex max-w-xl items-stretch gap-3">
+      {squareBack}
+      <button
+        type="button"
+        onClick={primary.onClick}
+        data-testid={primary.testid ? 'prayer-advance' : undefined}
+        className="flex h-14 flex-1 items-center justify-center rounded-2xl bg-[#8a6d2f] px-6 text-[20px] font-semibold text-white hover:bg-[#785d28]"
+      >
+        {primary.label}
+      </button>
+    </div>
+  )
+
   const v2MysteryAdj = V2_MYSTERY_ADJ[mystery.id]
   const v2Ordinales = V2_ORDINALES
   const v2WeekdayNames = V2_WEEKDAYS
@@ -267,7 +294,7 @@ export default function RosaryV2Mobile({
           </div>
         </>
       )
-      bar = barShell(bottomButtons({ label: 'Amén', onClick: advance, testid: true }, true))
+      bar = barShell(squareBackRow({ label: 'Amén', onClick: advance, testid: true }))
     } else {
       // Decade (segment 1..5): padre-nuestro (seq 0), avemaria-1..10 (seq 1..10), gloria (seq 11).
       const seqIdx = screen.sequenceIndex
@@ -346,14 +373,17 @@ export default function RosaryV2Mobile({
               )
             })}
           </div>
-          <button
-            type="button"
-            onClick={advance}
-            data-testid="prayer-advance"
-            className="w-full rounded-2xl bg-[#8a6d2f] px-6 py-4 text-[20px] font-semibold text-white hover:bg-[#785d28]"
-          >
-            {atGloria ? nextLabel : 'Siguiente'}
-          </button>
+          <div className="flex items-stretch gap-3">
+            {squareBack}
+            <button
+              type="button"
+              onClick={advance}
+              data-testid="prayer-advance"
+              className="flex h-14 flex-1 items-center justify-center rounded-2xl bg-[#8a6d2f] px-6 text-[20px] font-semibold text-white hover:bg-[#785d28]"
+            >
+              {atGloria ? nextLabel : 'Siguiente'}
+            </button>
+          </div>
         </div>,
       )
     }
