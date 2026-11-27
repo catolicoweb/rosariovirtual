@@ -356,7 +356,7 @@ describe('Deep-links de revisión (v2)', () => {
 describe('Rezar solo una decena', () => {
   it('usa rosary_type "decena" en start y complete, sin oraciones iniciales', () => {
     renderApp('/?flow=v2')
-    clickButton(/Rezar solo una decena/)
+    clickButton(/Rezar 1 decena/)
 
     const starts = named('rosary_start')
     expect(starts).toHaveLength(1)

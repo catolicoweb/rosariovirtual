@@ -213,7 +213,7 @@ export const LUMINOSO_1_MEDITACIONES = [
   '"Se abrieron los cielos."',
   '"Vio al Espíritu de Dios que bajaba como paloma."',
   '"Y venía sobre Él."',
-  '"Se oyó una voz del cielo que decía."',
+  '"Se oyó una voz del cielo."',
   '"Este es mi Hijo amado."',
   '"En quien me complazco."',
 ]

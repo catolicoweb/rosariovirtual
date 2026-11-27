@@ -962,6 +962,7 @@ export default function App() {
         setMenuMysteriesOpen={setMenuMysteriesOpen}
         setMenuPrayersOpen={setMenuPrayersOpen}
         setMenuSettingsOpen={setMenuSettingsOpen}
+        v2={useV2Ui}
       />
     ) : null}
 
@@ -1097,6 +1098,7 @@ export default function App() {
               onSetIdioma={setIdioma}
               latinPrayers={latinPrayers}
               onToggleLatinPrayers={() => setLatinPrayers(v => !v)}
+              v2={useV2Ui}
             />
           ) : null}
 
@@ -1191,7 +1193,7 @@ export default function App() {
         setOfrecerPapa={setOfrecerPapa}
       />
 
-      <div className={`fixed bottom-0 left-0 right-0${(screen.kind === 'splash' || screen.kind === 'step' || screen.kind === 'done' || (screen.kind === 'standalone' && (screen.prayerId === 'divina-misericordia' || screen.prayerId === 'siete-dolores'))) ? ' md:hidden' : ''}${(useV2Ui && (screen.kind === 'step' || screen.kind === 'done')) ? ' hidden' : ''}`}>
+      <div className={`fixed bottom-0 left-0 right-0${(screen.kind === 'splash' || screen.kind === 'step' || screen.kind === 'done' || (screen.kind === 'standalone' && (screen.prayerId === 'divina-misericordia' || screen.prayerId === 'siete-dolores'))) ? ' md:hidden' : ''}${(useV2Ui && (screen.kind === 'step' || screen.kind === 'done' || screen.kind === 'splash')) ? ' hidden' : ''}`}>
         <div className="w-full rounded-t-3xl border-t border-[rgba(26,26,26,0.10)] bg-white/90 shadow-2xl backdrop-blur">
           <div
             className="mx-auto w-full max-w-xl px-5 pt-5"
