@@ -220,15 +220,42 @@ function v2Decade(base: SequenceStep): SequenceStep {
 
 const MISTERIO_IDS = ['primer-misterio', 'segundo-misterio', 'tercer-misterio', 'cuarto-misterio', 'quinto-misterio']
 
+// Traditional opening after the Credo: Our Father + 3 Hail Marys (for faith,
+// hope and charity). Same prayers as the v1 'intenciones-del-papa' step but
+// correctly titled — the Pope's intention belongs only on the Final screen.
+const tresAveMariasV2: SequenceStep = {
+  id: 'tres-avemarias',
+  kind: 'sequence',
+  sequence: {
+    id: 'tres-avemarias',
+    title: '3 Ave Marías',
+    intro: 'Por la fe, la esperanza y la caridad.',
+    items: [
+      { id: 'padre-nuestro', bead: 'large', text: PADRE_NUESTRO_TEXT },
+      { id: 'avemaria-1', text: AVE_MARIA_TEXT },
+      { id: 'avemaria-2', text: AVE_MARIA_TEXT },
+      { id: 'avemaria-3', text: AVE_MARIA_TEXT },
+      { id: 'gloria', bead: 'large', text: GLORIA_TEXT },
+    ],
+  },
+}
+
 export function buildStepsV2(settings: V2Settings = DEFAULT_V2_SETTINGS): Step[] {
+  const credo = steps.find((s) => s.id === 'credo')!
   const opening: Step[] = settings.inicioTradicional
-    ? steps.filter((s) => ['inicio', 'credo', 'intenciones-del-papa'].includes(s.id))
+    ? [inicioV2, credo, tresAveMariasV2]
     : [inicioV2]
   const misterios = steps
     .filter((s) => MISTERIO_IDS.includes(s.id))
     .map((s) => (s.kind === 'sequence' ? v2Decade(s) : s))
   const salve = steps.find((s) => s.id === 'la-salve')! // Cierre screen (Salve + final sign)
   return [...opening, ...misterios, salve]
+}
+
+// Single-decade flow: the day's first mystery, then straight to the Final.
+export function buildStepsSingleDecade(): Step[] {
+  const first = steps.find((s) => s.id === 'primer-misterio') as SequenceStep
+  return [v2Decade(first)]
 }
 
 export const stepsV2: Step[] = buildStepsV2()

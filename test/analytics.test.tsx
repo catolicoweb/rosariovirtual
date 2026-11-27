@@ -323,6 +323,42 @@ describe('Contador de decena (v2)', () => {
       act(() => { fireEvent.click(b) })
       act(() => { vi.advanceTimersByTime(350) })
     }
-    expect(screen.getByText(/Oración de Fátima/i)).toBeTruthy()
+    expect(screen.getAllByText(/Oración de Fátima/i).length).toBeGreaterThan(0)
+  })
+})
+
+describe('Deep-links de revisión (v2)', () => {
+  it('?screen=decena abre la decena con el contador', () => {
+    renderApp('/?flow=v2&screen=decena')
+    expect(screen.getAllByText(/Ave María 1 de 10/i).length).toBeGreaterThan(0)
+  })
+  it('?screen=cierre abre la Salve', () => {
+    renderApp('/?flow=v2&screen=cierre')
+    expect(screen.getAllByText(/La Salve/i).length).toBeGreaterThan(0)
+  })
+  it('?screen=final abre la pantalla final', () => {
+    renderApp('/?flow=v2&screen=final')
+    expect(screen.getAllByText(/Rezaste el Santo Rosario/i).length).toBeGreaterThan(0)
+  })
+})
+
+describe('Rezar solo una decena', () => {
+  it('usa rosary_type "decena" en start y complete, sin oraciones iniciales', () => {
+    renderApp('/?flow=v2')
+    clickButton(/Rezar solo una decena/)
+
+    const starts = named('rosary_start')
+    expect(starts).toHaveLength(1)
+    expect(starts[0].params.rosary_type).toBe('decena')
+
+    advanceUntil(() => named('rosary_complete').length > 0)
+    const complete = named('rosary_complete')
+    expect(complete).toHaveLength(1)
+    expect(complete[0].params.rosary_type).toBe('decena')
+    expect(complete[0].params.type).toBe('decena')
+    // no hay tramo de oraciones iniciales en una sola decena
+    expect(hasProgress(0)).toBe(false)
+    // la pantalla final dice "Rezaste una decena"
+    expect(screen.getAllByText(/Rezaste una decena/i).length).toBeGreaterThan(0)
   })
 })

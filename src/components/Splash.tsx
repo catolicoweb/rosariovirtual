@@ -7,6 +7,7 @@ type Props = {
   mysteryDays: string
   coverImg: string
   onStart: () => void
+  onStartSingleDecade: () => void
   onSelectMystery: (id: MysteryId) => void
   onStandalonePrayer: (prayerId: 'letanias' | 'salve' | 'divina-misericordia' | 'siete-dolores') => void
   isManuallySelected: boolean
@@ -18,7 +19,7 @@ type Props = {
   onToggleLatinPrayers: () => void
 }
 
-export default function Splash({ mysteryLabel, mysteryDays, coverImg, onStart, isManuallySelected, idioma }: Props) {
+export default function Splash({ mysteryLabel, mysteryDays, coverImg, onStart, onStartSingleDecade, isManuallySelected, idioma }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <div className="text-center pt-5">
@@ -42,6 +43,14 @@ export default function Splash({ mysteryLabel, mysteryDays, coverImg, onStart, i
       <p className="text-center text-[16px] text-[var(--rv-ink-muted)]">
         {idioma === 'en' ? '5 mysteries · about 20 minutes' : '5 misterios · unos 20 minutos'}
       </p>
+
+      <button
+        type="button"
+        onClick={onStartSingleDecade}
+        className="mx-auto -mt-1 text-[16px] text-[var(--rv-ink-muted)] underline underline-offset-4 hover:text-[var(--rv-ink)]"
+      >
+        {idioma === 'en' ? 'Pray just one decade · 4 min' : 'Rezar solo una decena · 4 min'}
+      </button>
     </div>
   )
 }

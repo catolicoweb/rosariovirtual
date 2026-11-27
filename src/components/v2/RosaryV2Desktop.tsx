@@ -1,0 +1,238 @@
+import type { Step } from '../../data/prayerSteps'
+import { PADRE_NUESTRO, AVE_MARIA, GLORIA, ORACION_FATIMA } from '../../data/prayerSteps'
+import { MYSTERY_NAMES } from '../../data/mystery'
+import { v2SegmentOf, v2RemainingMin, V2_ORDINALES, V2_MYSTERY_ADJ } from '../../v2shared'
+
+// Desktop v2 — 3 columns (nav · prayer · rosary counter). Presentational: all
+// state lives in App; the right-column rosary fills one bead per Hail Mary and
+// the spacebar (handled in App) advances. Rendered only on md+ screens.
+
+type Props = {
+  kind: 'step' | 'done'
+  stepIndex: number
+  sequenceIndex: number
+  activeSteps: Step[]
+  mysteryId: string
+  mysteryLabel: string
+  coverImg: string
+  cita: string
+  meditation: string | null
+  elapsed: number
+  showMeditaciones: boolean
+  fatimaJaculatoria: boolean
+  ofrecerLetanias: boolean
+  ofrecerPapa: boolean
+  singleDecade: boolean
+  prayerText: (id: string | undefined, text: string | undefined) => string
+  onAdvance: () => void
+  onBack: () => void
+  onGoToStepId: (id: string) => void
+  onRestart: () => void
+  onStartLitany: () => void
+  onOpenPapa: () => void
+  papaOpen: boolean
+  onClosePapa: () => void
+  tomorrowLabel: string
+  tomorrowDay: string
+}
+
+const NAV_ITEMS = [
+  { label: 'Oraciones iniciales', segment: 0 },
+  { label: 'I', segment: 1 },
+  { label: 'II', segment: 2 },
+  { label: 'III', segment: 3 },
+  { label: 'IV', segment: 4 },
+  { label: 'V', segment: 5 },
+  { label: 'Salve y cierre', segment: 6 },
+]
+
+function stepIdForSegment(activeSteps: Step[], segment: number): string | undefined {
+  if (segment === 0) return activeSteps[0]?.id
+  const byId = ['', 'primer-misterio', 'segundo-misterio', 'tercer-misterio', 'cuarto-misterio', 'quinto-misterio', 'la-salve'][segment]
+  return activeSteps.find((s) => s.id === byId)?.id
+}
+
+export default function RosaryV2Desktop(props: Props) {
+  const { activeSteps, mysteryId, mysteryLabel, kind, stepIndex, sequenceIndex } = props
+  const step = activeSteps[stepIndex]
+  const segment = kind === 'done' ? 7 : v2SegmentOf(step?.id)
+  const misterioNum = segment >= 1 && segment <= 5 ? segment : 0
+
+  // Right-column counter: 5 decades × 10 beads.
+  const decadeFill = (d: number): number => {
+    const target = ['primer-misterio', 'segundo-misterio', 'tercer-misterio', 'cuarto-misterio', 'quinto-misterio'][d]
+    if (kind === 'done') return 10
+    const curSeg = segment
+    if (curSeg - 1 > d) return 10
+    if (curSeg - 1 === d && step?.id === target) return Math.min(sequenceIndex, 10)
+    return 0
+  }
+
+  const header = (() => {
+    if (kind === 'done') return ''
+    if (segment === 0) return `Oraciones iniciales · faltan unos ${v2RemainingMin(0, 0)} min`
+    if (segment === 6) return 'Cierre · falta 1 min'
+    const fraction = Math.min(sequenceIndex, 10) / 10
+    return `Misterio ${misterioNum} de 5 · faltan unos ${v2RemainingMin(segment, fraction)} min`
+  })()
+
+  const rightColumn = (
+    <div className="flex h-full flex-col justify-center gap-6 px-8">
+      {[0, 1, 2, 3, 4].map((d) => {
+        const filled = decadeFill(d)
+        const active = misterioNum === d + 1
+        return (
+          <div key={d} className={'flex items-center gap-3 ' + (active ? '' : 'opacity-70')}>
+            <span className="w-6 text-right text-[15px] text-[var(--rv-ink-muted)]">{V2_ORDINALES[d][0]}{d === 2 ? '' : ''}{['I', 'II', 'III', 'IV', 'V'][d]}</span>
+            <div className="flex gap-1.5">
+              {Array.from({ length: 10 }).map((_, i) => (
+                <span key={i} className={'h-3 w-3 rounded-full border ' + (i < filled ? 'border-[#8a6d2f] bg-[#8a6d2f]' : 'border-[rgba(178,152,95,0.5)]')} />
+              ))}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+
+  const leftNav = (
+    <nav className="flex h-full flex-col justify-center gap-1 px-6">
+      {NAV_ITEMS.map((n) => {
+        const current = n.segment === segment
+        const target = stepIdForSegment(activeSteps, n.segment)
+        return (
+          <button
+            key={n.label}
+            type="button"
+            onClick={() => target && props.onGoToStepId(target)}
+            className={'rounded-lg px-4 py-2.5 text-left text-[16px] ' + (current ? 'bg-[rgba(178,152,95,0.14)] font-semibold text-[var(--rv-ink)]' : 'text-[var(--rv-ink-muted)] hover:bg-[rgba(178,152,95,0.07)]')}
+          >
+            {n.label}
+          </button>
+        )
+      })}
+    </nav>
+  )
+
+  // Center content
+  let center
+  if (kind === 'done') {
+    center = (
+      <div className="mx-auto flex max-w-xl flex-col items-center text-center">
+        <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#8a6d2f]">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#8a6d2f" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </div>
+        <h1 className="mt-6 text-[36px] font-medium">{props.singleDecade ? 'Rezaste una decena' : 'Rezaste el Santo Rosario'}</h1>
+        <p className="mt-2 text-[18px] text-[var(--rv-ink-muted)]">{mysteryLabel} · {props.elapsed} {props.elapsed === 1 ? 'minuto' : 'minutos'}</p>
+        {!props.singleDecade && (props.ofrecerLetanias || props.ofrecerPapa) ? (
+          <div className="mt-8 w-full">
+            <p className="mb-3 text-left text-[16px] text-[var(--rv-ink-muted)]">Si quieres, puedes sumar:</p>
+            {props.ofrecerLetanias ? (
+              <button type="button" onClick={props.onStartLitany} className="mb-3 flex w-full items-center justify-between rounded-2xl border border-[var(--rv-border)] px-5 py-4 text-left hover:bg-[rgba(178,152,95,0.06)]">
+                <span className="text-[19px] font-medium">Letanías de la Virgen</span><span className="text-[#8a6d2f]">›</span>
+              </button>
+            ) : null}
+            {props.ofrecerPapa ? (
+              <button type="button" onClick={props.onOpenPapa} className="flex w-full items-center justify-between rounded-2xl border border-[var(--rv-border)] px-5 py-4 text-left hover:bg-[rgba(178,152,95,0.06)]">
+                <span className="text-[19px] font-medium">Por las intenciones del Papa</span><span className="text-[#8a6d2f]">›</span>
+              </button>
+            ) : null}
+            {props.papaOpen ? (
+              <div className="mt-4 rounded-2xl border border-[var(--rv-border)] bg-white/60 p-5 text-left">
+                {[['Padre nuestro', props.prayerText('padre-nuestro', PADRE_NUESTRO)], ['Ave María', props.prayerText('avemaria-1', AVE_MARIA)], ['Gloria', props.prayerText('gloria', GLORIA)]].map(([t, body]) => (
+                  <div key={t} className="mb-3"><div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{t}</div><p className="mt-1 whitespace-pre-line text-[17px] leading-relaxed">{body}</p></div>
+                ))}
+                <button type="button" onClick={props.onClosePapa} className="rounded-xl border border-[var(--rv-border)] px-5 py-2 text-[16px]">Listo</button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+        {!props.singleDecade ? <p className="mt-8 text-[15px] text-[var(--rv-ink-muted)]">Mañana, {props.tomorrowDay}: {props.tomorrowLabel}</p> : null}
+        <button type="button" onClick={props.onRestart} className="mt-8 rounded-2xl bg-[#8a6d2f] px-10 py-3.5 text-[18px] font-semibold text-white hover:bg-[#785d28]">Terminar</button>
+      </div>
+    )
+  } else if (segment === 0) {
+    center = (
+      <div className="mx-auto max-w-2xl">
+        {step?.kind === 'text' && step.id === 'inicio' ? (
+          <div className="flex flex-col gap-5 text-[20px]">
+            <div><div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Señal de la Cruz</div><p className="mt-1 leading-relaxed">{step.paragraphs[0]} {step.paragraphs[1]}</p></div>
+            <div><div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Invocación</div><p className="mt-1 whitespace-pre-line leading-relaxed">{step.paragraphs[2]}</p></div>
+            <div><div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Gloria</div><p className="mt-1 whitespace-pre-line leading-relaxed">{step.paragraphs[3]}</p></div>
+          </div>
+        ) : step?.kind === 'text' ? (
+          <div className="flex flex-col gap-3 text-[20px]">
+            {step.title ? <h2 className="text-[28px] font-medium">{step.title}</h2> : null}
+            {step.paragraphs.map((p, i) => <p key={i} className="whitespace-pre-line leading-relaxed">{p}</p>)}
+          </div>
+        ) : step?.kind === 'sequence' ? (
+          <div className="flex flex-col gap-3 text-[20px]">
+            <div className="text-[24px] font-medium">{step.sequence.title}</div>
+            {step.sequence.intro ? <div className="text-[16px] text-[var(--rv-ink-muted)]">{step.sequence.intro}</div> : null}
+            <p className="whitespace-pre-line leading-relaxed">{props.prayerText(step.sequence.items[sequenceIndex]?.id, step.sequence.items[sequenceIndex]?.text)}</p>
+          </div>
+        ) : null}
+      </div>
+    )
+  } else if (segment === 6) {
+    center = (
+      <div className="mx-auto max-w-2xl text-center">
+        <div className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[#8a6d2f]">Para terminar</div>
+        <h2 className="mt-2 text-[32px] font-medium">La Salve</h2>
+        <div className="mt-4 flex flex-col gap-3 text-left text-[20px]">
+          {(step?.kind === 'text' ? step.paragraphs : []).map((p, i) => <p key={i} className="whitespace-pre-line leading-relaxed">{p}</p>)}
+          <p className="mt-2 leading-relaxed">En el nombre del Padre, del Hijo y del Espíritu Santo. Amén.</p>
+        </div>
+      </div>
+    )
+  } else {
+    // Decade
+    const seqIdx = sequenceIndex
+    const atGloria = seqIdx >= 10
+    const currentAve = Math.min(seqIdx + 1, 10)
+    const title = MYSTERY_NAMES[mysteryId as keyof typeof MYSTERY_NAMES]?.es[misterioNum - 1] ?? ''
+    center = (
+      <div className="mx-auto max-w-2xl">
+        <p className="text-[15px] font-semibold uppercase tracking-[0.12em] text-[#8a6d2f]">{V2_ORDINALES[misterioNum - 1]} MISTERIO {V2_MYSTERY_ADJ[mysteryId]}</p>
+        <h2 className="mt-1 text-[32px] font-medium leading-tight">{title}</h2>
+        {props.cita ? <p className="mt-1 text-[18px] text-[#9a3b2f]">{props.cita}</p> : null}
+        {props.meditation && props.showMeditaciones ? <p className="mt-3 text-[18px] italic leading-relaxed text-[var(--rv-ink-muted)]">{props.meditation}</p> : null}
+        <div className="mt-5 rounded-2xl border border-[var(--rv-border)] bg-white/55 px-5 py-3 text-[16px] text-[var(--rv-ink-muted)]">Padre nuestro — {props.prayerText('padre-nuestro', PADRE_NUESTRO).split('\n')[0]}…</div>
+        {atGloria ? (
+          <div className="mt-4 rounded-2xl border border-[var(--rv-border)] bg-white/55 p-5">
+            <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Gloria</div>
+            <p className="mt-1 whitespace-pre-line text-[20px] leading-relaxed">{props.prayerText('gloria', GLORIA)}</p>
+            {props.fatimaJaculatoria ? (
+              <><div className="mt-4 text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Oración de Fátima</div><p className="mt-1 whitespace-pre-line text-[20px] leading-relaxed">{props.prayerText('fatima', ORACION_FATIMA)}</p></>
+            ) : null}
+          </div>
+        ) : (
+          <div className="mt-4 rounded-2xl border border-[var(--rv-border)] bg-white/55 p-5">
+            <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Ave María {currentAve} de 10</div>
+            <p className="mt-1 whitespace-pre-line text-[20px] leading-relaxed">{props.prayerText('avemaria-1', AVE_MARIA)}</p>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  const nextLabel = kind === 'done' ? '' : segment === 6 ? 'Amén' : (segment >= 1 && segment <= 5 && sequenceIndex >= 10) ? (misterioNum < 5 ? 'Siguiente misterio' : 'Ir al cierre') : segment === 0 ? 'Continuar' : 'Continuar'
+
+  return (
+    <div className="fixed inset-0 z-30 hidden bg-[var(--rv-paper)] md:flex md:flex-col">
+      <div className="flex items-center justify-end px-10 pt-6 text-[16px] text-[var(--rv-ink-muted)]">{header}</div>
+      <div className="grid flex-1 grid-cols-[260px_1fr_320px] items-stretch">
+        <div className="border-r border-[var(--rv-border)]">{leftNav}</div>
+        <div className="flex items-center justify-center overflow-y-auto px-10 py-8">{center}</div>
+        <div className="border-l border-[var(--rv-border)]">{rightColumn}</div>
+      </div>
+      {kind !== 'done' ? (
+        <div className="flex items-center justify-center gap-5 border-t border-[var(--rv-border)] px-10 py-5">
+          <button type="button" onClick={props.onBack} className="rounded-xl border border-[var(--rv-border)] px-6 py-3 text-[15px] hover:bg-[rgba(26,26,26,0.04)]">← Atrás</button>
+          <button type="button" onClick={props.onAdvance} className="rounded-xl bg-[#8a6d2f] px-8 py-3 text-[16px] font-semibold text-white hover:bg-[#785d28]">{nextLabel} →</button>
+          <span className="text-[14px] text-[var(--rv-ink-muted)]">o barra espaciadora</span>
+        </div>
+      ) : null}
+    </div>
+  )
+}

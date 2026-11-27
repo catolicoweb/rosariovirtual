@@ -41,8 +41,10 @@ import divinaMisericordiaCoronacionJpg from './assets/divinamicericordia-coronac
 import divinaMisericordiaCruzCuestasJpg from './assets/divinamicericordia-cruzcuestas.jpg'
 import divinaMisericordiaCruzJpg from './assets/divinamicericordia-cruz.jpg'
 import { getMysteryOfDay, MYSTERIES, MYSTERY_NAMES, type MysteryId } from './data/mystery'
-import { steps, buildStepsV2, PADRE_NUESTRO, AVE_MARIA, GLORIA as GLORIA_V2, ORACION_FATIMA } from './data/prayerSteps'
+import { steps, buildStepsV2, buildStepsSingleDecade, PADRE_NUESTRO, AVE_MARIA, GLORIA as GLORIA_V2, ORACION_FATIMA } from './data/prayerSteps'
 import { resolveFlow, persistFlowAssignment } from './flow'
+import { V2_ORDINALES, V2_MYSTERY_ADJ, V2_WEEKDAYS, v2SegmentOf, v2RemainingMin } from './v2shared'
+import RosaryV2Desktop from './components/v2/RosaryV2Desktop'
 import { AVE_MARIA_TEXT, AVE_MARIA_LATIN_TEXT, PADRE_NUESTRO_TEXT, PATER_NOSTER_TEXT, GLORIA_LATIN_TEXT, SIGNUM_CRUCIS_PARAGRAPHS, CREDO_LATIN_PARAGRAPHS, OUR_FATHER_EN_TEXT, HAIL_MARY_EN_TEXT, GLORY_BE_EN_TEXT, SIGN_OF_CROSS_EN_PARAGRAPHS, APOSTLES_CREED_EN_PARAGRAPHS, ORATIO_FATIMAE_LATIN_TEXT, FATIMA_PRAYER_EN_TEXT } from './data/intencionesDelPapa'
 import { letaniasVirgen } from './data/letaniasVirgen'
 import { letaniasVirgenEn } from './data/letaniasVirgenEn'
@@ -415,17 +417,22 @@ function meditacionAt(idioma: 'es' | 'en', mysteryId: string, misterioNum: numbe
   return arr[Math.min(Math.max(aveIndex, 0), arr.length - 1)]
 }
 
-// v2 progress/time model. 7 segments: Opening, mysteries 1-5, Closing.
-const V2_SEGMENT_MIN = [4, 3, 3, 3, 3, 3, 1] // ≈ 20 min total
-function v2SegmentOf(stepId: string | undefined): number {
-  if (!stepId) return 0
-  if (stepId === 'primer-misterio') return 1
-  if (stepId === 'segundo-misterio') return 2
-  if (stepId === 'tercer-misterio') return 3
-  if (stepId === 'cuarto-misterio') return 4
-  if (stepId === 'quinto-misterio') return 5
-  if (stepId === 'la-salve') return 6
-  return 0 // inicio / credo / intenciones
+// Deep links for reviewing v2 screens directly: ?flow=v2&screen=inicio|decena|cierre|final
+// ('ajustes' opens the settings menu and is handled in an effect).
+function v2DeepLinkScreen(): Screen | null {
+  try {
+    const q = new URLSearchParams(window.location.search)
+    if (q.get('flow') !== 'v2') return null
+    const s = q.get('screen')
+    if (!s) return null
+    const list = buildStepsV2()
+    const idx = (id: string) => Math.max(0, list.findIndex((st) => st.id === id))
+    if (s === 'inicio') return { kind: 'step', stepIndex: 0, sequenceIndex: 0 }
+    if (s === 'decena') return { kind: 'step', stepIndex: idx('primer-misterio'), sequenceIndex: 0 }
+    if (s === 'cierre') return { kind: 'step', stepIndex: idx('la-salve'), sequenceIndex: 0 }
+    if (s === 'final') return { kind: 'done' }
+  } catch { /* noop */ }
+  return null
 }
 
 type Screen =
@@ -452,6 +459,10 @@ export default function App() {
       return dflt
     } catch { return dflt }
   }
+  // "Rezar solo una decena": a one-decade flow that always uses the v2 UI and is
+  // tagged rosary_type 'decena' so it stays out of the full-rosary funnel.
+  const [singleDecade, setSingleDecade] = useState(false)
+  const singleDecadeRef = useRef(false)
   const [inicioTradicional, setInicioTradicional] = useState<boolean>(() => readBool('rv_v2_inicio_tradicional', false))
   const [fatimaJaculatoria, setFatimaJaculatoria] = useState<boolean>(() => readBool('rv_v2_fatima', false))
   const [ofrecerLetanias, setOfrecerLetanias] = useState<boolean>(() => readBool('rv_v2_letanias', true))
@@ -462,9 +473,14 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem('rv_v2_papa', ofrecerPapa ? '1' : '0') } catch { /* noop */ } }, [ofrecerPapa])
 
   const activeSteps = useMemo(() => {
+    if (singleDecade) return buildStepsSingleDecade()
     // v2 trims the opening to a single step; the rest of the flow is shared.
     return flowVersion === 'v2' ? buildStepsV2({ inicioTradicional }) : steps
-  }, [flowVersion, inicioTradicional])
+  }, [flowVersion, inicioTradicional, singleDecade])
+
+  // Whether to render the redesigned v2 UI: the resolved flow, or the single-decade
+  // sub-flow (which is a v2 experience regardless of the A/B bucket).
+  const useV2Ui = flowVersion === 'v2' || singleDecade
 
   const [screen, setScreen] = useState<Screen>(() => {
     if (typeof window !== 'undefined' && window.location.pathname.endsWith('/divinamisericordia')) {
@@ -473,6 +489,8 @@ export default function App() {
     if (typeof window !== 'undefined' && window.location.pathname.endsWith('/sietedolores')) {
       return { kind: 'standalone', prayerId: 'siete-dolores', stepIndex: 0 }
     }
+    const deep = typeof window !== 'undefined' ? v2DeepLinkScreen() : null
+    if (deep) return deep
     return { kind: 'splash' }
   })
   const [isFadingOut, setIsFadingOut] = useState(false)
@@ -613,7 +631,13 @@ export default function App() {
     return originalText
   }
 
-  const [globalMenuOpen, setGlobalMenuOpen] = useState(false)
+  // Review deep link ?flow=v2&screen=ajustes opens the settings menu on mount.
+  const [globalMenuOpen, setGlobalMenuOpen] = useState(() => {
+    try {
+      const q = new URLSearchParams(window.location.search)
+      return q.get('flow') === 'v2' && q.get('screen') === 'ajustes'
+    } catch { return false }
+  })
   const [menuMysteriesOpen, setMenuMysteriesOpen] = useState(false)
   const [menuPrayersOpen, setMenuPrayersOpen] = useState(false)
   const [menuSettingsOpen, setMenuSettingsOpen] = useState(true)
@@ -673,6 +697,20 @@ export default function App() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // v2 desktop: spacebar sums an Ave María / advances a step.
+  useEffect(() => {
+    if (!useV2Ui) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' && e.key !== ' ') return
+      const t = e.target as HTMLElement | null
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+      if (screen.kind === 'step') { e.preventDefault(); advance() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [useV2Ui, screen])
 
   // Analytics: keep the latest in-progress location so the abandon handler can report it
   useEffect(() => {
@@ -988,7 +1026,7 @@ export default function App() {
   // Analytics: begin a tracked rosary attempt and emit rosary_start. Used from
   // navigate() (splash → prayer) and from the URL-landing effect below, so a
   // deep link to /divinamisericordia or /sietedolores is counted like any start.
-  function startAttempt(type: 'santo_rosario' | 'coronilla' | 'siete_dolores') {
+  function startAttempt(type: 'santo_rosario' | 'coronilla' | 'siete_dolores' | 'decena') {
     abandonFiredRef.current = false
     resumeFiredRef.current = false
     abandonedStepRef.current = null
@@ -1025,7 +1063,7 @@ export default function App() {
       firedMilestonesRef.current.clear()
       includedLitanyRef.current = false
       if (next.kind === 'step') {
-        startAttempt('santo_rosario')
+        startAttempt(singleDecadeRef.current ? 'decena' : 'santo_rosario')
       } else if (next.kind === 'standalone' && next.prayerId === 'divina-misericordia') {
         startAttempt('coronilla')
       } else if (next.kind === 'standalone' && next.prayerId === 'siete-dolores') {
@@ -1044,10 +1082,11 @@ export default function App() {
         firedMilestonesRef.current.add(key)
         trackEvent(name, params)
       }
-      if (nextId === 'primer-misterio') {
+      if (nextId === 'primer-misterio' && !singleDecadeRef.current) {
         // Opening just finished, before the 1st mystery (v1: inicio + Credo +
         // intenciones; v2: the single inicio step). step_number:0 separates
         // "lost in the opening" from "lost in the first decade" in the funnel.
+        // The single-decade flow has no opening, so it never fires this.
         fireOnce('initial-prayers', 'rosary_progress', { step_number: 0, mystery_name: mystery.label })
       } else if (nextId === 'la-salve') {
         // The 5th mystery just finished — the meaningful "prayed the rosary" milestone
@@ -1074,10 +1113,12 @@ export default function App() {
     // v2: the rosary completes when the Cierre (Salve) is done, before the Final
     // screen. The litany/Pope extras are offered after this, so they can't change
     // whether the rosary counted as complete.
-    if (next.kind === 'done' && flowVersion === 'v2') {
+    if (next.kind === 'done' && (flowVersion === 'v2' || singleDecadeRef.current)) {
       if (!firedMilestonesRef.current.has('complete')) {
         firedMilestonesRef.current.add('complete')
-        trackEvent('rosary_complete', { type: 'santo_rosario', mystery_name: mystery.label })
+        // rosary_type (centralized) is 'decena' for the single-decade flow, so the
+        // funnel can exclude it from full-rosary completions.
+        trackEvent('rosary_complete', { type: rosaryTypeRef.current ?? 'santo_rosario', mystery_name: mystery.label })
       }
     }
 
@@ -1103,7 +1144,17 @@ export default function App() {
     setIsFadingOut(false)
     firedMilestonesRef.current.clear()
     includedLitanyRef.current = false
+    singleDecadeRef.current = false
+    setSingleDecade(false)
     setScreen({ kind: 'splash' })
+  }
+
+  // Home → "Rezar solo una decena": first mystery of the day, then the Final.
+  function startSingleDecade() {
+    singleDecadeRef.current = true
+    setSingleDecade(true)
+    firedMilestonesRef.current.clear()
+    navigate({ kind: 'step', stepIndex: 0, sequenceIndex: 0 })
   }
 
   // v2: optional prayers offered on the Final screen (the rosary already counted
@@ -1436,12 +1487,6 @@ export default function App() {
   // Re-skin of the same step machine: every tap is still advance()/back(), so
   // analytics and the v1 tests are untouched. Returns null for screens it does
   // not own (splash/standalone) so the shared render handles them.
-  function v2RemainingMin(segment: number, fraction: number): number {
-    let total = 0
-    for (let s = segment; s < V2_SEGMENT_MIN.length; s++) total += V2_SEGMENT_MIN[s]
-    total -= Math.round(V2_SEGMENT_MIN[segment] * Math.min(Math.max(fraction, 0), 1))
-    return Math.max(1, total)
-  }
   const v2ProgressBar = (segment: number, fraction: number) => (
     <div className="flex items-center gap-1.5" aria-hidden="true">
       {Array.from({ length: 7 }).map((_, i) => {
@@ -1454,9 +1499,9 @@ export default function App() {
       })}
     </div>
   )
-  const v2MysteryAdj = { luminosos: 'LUMINOSO', gozosos: 'GOZOSO', dolorosos: 'DOLOROSO', gloriosos: 'GLORIOSO' }[mystery.id]
-  const v2Ordinales = ['PRIMER', 'SEGUNDO', 'TERCER', 'CUARTO', 'QUINTO']
-  const v2WeekdayNames = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+  const v2MysteryAdj = V2_MYSTERY_ADJ[mystery.id]
+  const v2Ordinales = V2_ORDINALES
+  const v2WeekdayNames = V2_WEEKDAYS
 
   function renderV2Mobile() {
     if (screen.kind !== 'step' && screen.kind !== 'done') return null
@@ -1499,11 +1544,11 @@ export default function App() {
             <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#8a6d2f]">
               <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#8a6d2f" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </div>
-            <h1 className="mt-6 text-[34px] font-medium">Rezaste el Santo Rosario</h1>
-            <p className="mt-2 text-[18px] text-[var(--rv-ink-muted)]">{mystery.label} · {elapsed} minutos</p>
+            <h1 className="mt-6 text-[34px] font-medium">{singleDecade ? 'Rezaste una decena' : 'Rezaste el Santo Rosario'}</h1>
+            <p className="mt-2 text-[18px] text-[var(--rv-ink-muted)]">{mystery.label} · {elapsed} {elapsed === 1 ? 'minuto' : 'minutos'}</p>
           </div>
 
-          {(ofrecerLetanias || ofrecerPapa) ? (
+          {!singleDecade && (ofrecerLetanias || ofrecerPapa) ? (
             <div className="mx-auto mt-10 max-w-xl">
               <p className="mb-3 text-[17px] text-[var(--rv-ink-muted)]">Si quieres, puedes sumar:</p>
               {ofrecerLetanias ? (
@@ -1532,7 +1577,7 @@ export default function App() {
             </div>
           ) : null}
 
-          <p className="mt-10 text-center text-[16px] text-[var(--rv-ink-muted)]">Mañana, {tmwDay}: {tomorrow.label}</p>
+          {!singleDecade ? <p className="mt-10 text-center text-[16px] text-[var(--rv-ink-muted)]">Mañana, {tmwDay}: {tomorrow.label}</p> : null}
           {bottomBar({ label: 'Terminar', onClick: restart }, false)}
         </div>
       )
@@ -1573,15 +1618,29 @@ export default function App() {
                   <p className="mt-1 whitespace-pre-line leading-relaxed">{step.paragraphs[3]}</p>
                 </div>
               </div>
+            ) : step.kind === 'text' ? (
+              <div className="flex flex-col gap-3" style={{ fontSize: 'var(--rv-prayer-size)' }}>
+                {step.title ? <h2 className="text-center text-[26px] font-medium">{step.title}</h2> : null}
+                {step.paragraphs.map((p, i) => <p key={i} className="whitespace-pre-line leading-relaxed">{p}</p>)}
+              </div>
             ) : (
               <div className="flex flex-col gap-3" style={{ fontSize: 'var(--rv-prayer-size)' }}>
-                {step.kind === 'text'
-                  ? step.paragraphs.map((p, i) => <p key={i} className="whitespace-pre-line leading-relaxed">{p}</p>)
-                  : <p className="whitespace-pre-line leading-relaxed">{prayerText(step.sequence.items[screen.sequenceIndex]?.id, step.sequence.items[screen.sequenceIndex]?.text)}</p>}
+                <div className="text-center">
+                  <div className="text-[22px] font-medium">{step.sequence.title}</div>
+                  {step.sequence.intro ? <div className="mt-1 text-[16px] text-[var(--rv-ink-muted)]">{step.sequence.intro}</div> : null}
+                </div>
+                <p className="whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>
+                  {prayerText(step.sequence.items[screen.sequenceIndex]?.id, step.sequence.items[screen.sequenceIndex]?.text)}
+                </p>
               </div>
             )}
           </div>
-          {bottomBar({ label: 'Ir al primer misterio', onClick: advance, testid: true }, true)}
+          {(() => {
+            const nextIsMystery = v2SegmentOf(activeSteps[screen.stepIndex + 1]?.id) !== 0
+            const onLastItem = step.kind === 'text' || screen.sequenceIndex >= step.sequence.items.length - 1
+            const label = nextIsMystery && onLastItem ? 'Ir al primer misterio' : 'Continuar'
+            return bottomBar({ label, onClick: advance, testid: true }, true)
+          })()}
         </div>
       )
     }
@@ -1684,6 +1743,46 @@ export default function App() {
 
   return (
     <>
+    {/* ── Desktop v2 Layout (3 columns) ───────────────────────── */}
+    {useV2Ui && (screen.kind === 'step' || screen.kind === 'done') ? (() => {
+      const dStep = screen.kind === 'step' ? activeSteps[screen.stepIndex] : undefined
+      const dSeg = screen.kind === 'done' ? 7 : v2SegmentOf(dStep?.id)
+      const dNum = dSeg >= 1 && dSeg <= 5 ? dSeg : 0
+      const dBeads = screen.kind === 'step' ? Math.min(screen.sequenceIndex, 10) : 0
+      const dElapsed = rosaryStartTimeRef.current ? Math.max(1, Math.round((Date.now() - rosaryStartTimeRef.current) / 60000)) : 20
+      const dTomorrow = getMysteryOfDay(new Date(Date.now() + 86_400_000))
+      return (
+        <RosaryV2Desktop
+          kind={screen.kind}
+          stepIndex={screen.kind === 'step' ? screen.stepIndex : 0}
+          sequenceIndex={screen.kind === 'step' ? screen.sequenceIndex : 0}
+          activeSteps={activeSteps}
+          mysteryId={mystery.id}
+          mysteryLabel={mystery.label}
+          coverImg={coverImgSrc}
+          cita={dNum > 0 ? (CITAS_BIBLICAS[mystery.id]?.[dNum] ?? '') : ''}
+          meditation={dNum > 0 && showMeditaciones ? meditacionAt(idioma, mystery.id, dNum, dBeads) : null}
+          elapsed={dElapsed}
+          showMeditaciones={showMeditaciones}
+          fatimaJaculatoria={fatimaJaculatoria}
+          ofrecerLetanias={ofrecerLetanias}
+          ofrecerPapa={ofrecerPapa}
+          singleDecade={singleDecade}
+          prayerText={prayerText}
+          onAdvance={advance}
+          onBack={back}
+          onGoToStepId={goToStepId}
+          onRestart={restart}
+          onStartLitany={startLitanyFromFinal}
+          onOpenPapa={openPapaIntentions}
+          papaOpen={v2PapaOpen}
+          onClosePapa={() => setV2PapaOpen(false)}
+          tomorrowLabel={dTomorrow.label}
+          tomorrowDay={V2_WEEKDAYS[new Date(Date.now() + 86_400_000).getDay()]}
+        />
+      )
+    })() : null}
+
     {/* ── Desktop Splash Layout ────────────────────────────── */}
     {screen.kind === 'splash' ? (
       <div className="fixed inset-0 z-30 hidden md:flex bg-[var(--rv-paper)]">
@@ -1779,7 +1878,7 @@ export default function App() {
     ) : null}
 
     {/* ── Desktop End Layout ──────────────────────────────────── */}
-    {screen.kind === 'done' && flowVersion !== 'v2' ? (
+    {screen.kind === 'done' && !useV2Ui ? (
       <div className="fixed inset-0 z-30 hidden flex-col bg-[var(--rv-paper)] md:flex">
         {/* Top bar */}
         <div className="flex flex-shrink-0 items-center justify-between border-b border-[var(--rv-border)] px-8 py-3">
@@ -1825,7 +1924,7 @@ export default function App() {
     ) : null}
 
     {/* ── Desktop Step Layout (3 columns) ─────────────────────── */}
-    {screen.kind === 'step' && flowVersion !== 'v2' ? (
+    {screen.kind === 'step' && !useV2Ui ? (
       <div className="fixed inset-0 z-30 hidden flex-col bg-[var(--rv-paper)] md:flex">
 
         {/* Top bar */}
@@ -2507,7 +2606,7 @@ export default function App() {
         transition={{ duration: isFadingOut ? 0.3 : 0.2, ease: 'easeOut' }}
         className="flex flex-col gap-6"
       >
-          {flowVersion === 'v2' && (screen.kind === 'step' || screen.kind === 'done') ? renderV2Mobile() : null}
+          {useV2Ui && (screen.kind === 'step' || screen.kind === 'done') ? <div className="md:hidden">{renderV2Mobile()}</div> : null}
 
           {screen.kind === 'splash' ? (
             <Splash
@@ -2530,6 +2629,7 @@ export default function App() {
                 luminosos: misteriosLuminososJpg,
               }[mystery.id]}
               onStart={advance}
+              onStartSingleDecade={startSingleDecade}
               onSelectMystery={(id: MysteryId) => {
                 setMystery(MYSTERIES[id])
                 setIsManuallySelected(true)
@@ -2547,7 +2647,7 @@ export default function App() {
             />
           ) : null}
 
-          {screen.kind === 'step' && flowVersion !== 'v2' ? (
+          {screen.kind === 'step' && !useV2Ui ? (
             <>
               {(() => {
                 const step = activeSteps[screen.stepIndex]
@@ -3038,7 +3138,7 @@ export default function App() {
             </>
           ) : null}
 
-          {screen.kind === 'done' && flowVersion !== 'v2' ? (
+          {screen.kind === 'done' && !useV2Ui ? (
             <>
               <PrayerCard title={idioma === 'en' ? 'The End' : 'Fin'} menuSlot={inCardHamburger}>
                 <p className="text-center">
