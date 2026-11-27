@@ -298,13 +298,17 @@ describe('Contador de decena (v2)', () => {
     advanceUntil(() => hasProgress(0)) // fin del inicio → primer misterio (decena, Ave María 1)
 
     const btn = () => screen.getByTestId('prayer-advance')
+    const filledBeads = () => document.querySelectorAll('[data-testid="v2-bead-filled"]').length
     for (let n = 1; n <= 10; n++) {
-      expect(btn().textContent).toMatch(new RegExp(`Ave María ${n} de 10`))
+      // El botón del contador dice solo "Amén"; el número lo muestran las cuentas.
+      expect(btn().textContent).toMatch(/Amén/)
+      expect(filledBeads()).toBe(n - 1)
       act(() => { fireEvent.click(btn()) })
       act(() => { vi.advanceTimersByTime(350) })
     }
 
-    // Tras la 10ª Ave María aparece el Gloria y el botón pasa a "Siguiente misterio".
+    // Tras la 10ª Ave María se llenan las 10 cuentas y el botón pasa a "Siguiente misterio".
+    expect(filledBeads()).toBe(10)
     expect(btn().textContent).toMatch(/Siguiente misterio/)
     expect(hasProgress(1)).toBe(false) // todavía no dejó la decena
 

@@ -1203,6 +1203,11 @@ export default function App() {
     gloriosos: [resurreccionJpg, ascencionJpg, pentecostesJpg, asuncionVirgenJpg, coronacionVirgenJpg],
     luminosos: [bautismoJpg, bodasDeCanaJpg, reinoDiosJpg, transfiguracionJpg, eucaristiaJpg],
   }
+  // Optional panoramic crop per mystery for the v2 mobile decade (imagen_mobile).
+  // When absent we fall back to the normal scene image with object-fit: cover.
+  const mysteryStepImagesMobile: Partial<Record<MysteryId, (string | undefined)[]>> = {}
+  const v2DecadeImage = (num: number): string =>
+    mysteryStepImagesMobile[mystery.id]?.[num - 1] ?? mysteryStepImages[mystery.id][num - 1]
 
   const desktopContextImage = (() => {
     if (screen.kind !== 'step') return cruzPng
@@ -1673,7 +1678,6 @@ export default function App() {
     const seqIdx = screen.sequenceIndex
     const atGloria = seqIdx >= 10
     const beadsFilled = Math.min(seqIdx, 10)
-    const currentAve = Math.min(seqIdx + 1, 10)
     const fraction = beadsFilled / 10
     const remaining = v2RemainingMin(segment, fraction)
     const title = MYSTERY_NAMES[mystery.id].es[misterioNum - 1]
@@ -1691,9 +1695,7 @@ export default function App() {
         <p className="mt-4 text-center text-[16px] font-semibold uppercase tracking-[0.12em] text-[#8a6d2f]">{v2Ordinales[misterioNum - 1]} MISTERIO {v2MysteryAdj}</p>
         <h2 className="mt-1 text-center text-[30px] font-medium leading-tight">{title}</h2>
         {cita ? <p className="mt-1 text-center text-[18px] text-[#9a3b2f]">{cita}</p> : null}
-        {coverImgSrc ? (
-          <img src={coverImgSrc} alt={title} className="mt-4 w-full rounded-2xl border border-[var(--rv-border)] object-cover" style={{ maxHeight: 220 }} draggable={false} />
-        ) : null}
+        <img src={v2DecadeImage(misterioNum)} alt={title} className="mt-4 h-[180px] w-full rounded-2xl border border-[var(--rv-border)] object-cover" draggable={false} />
         {meditation ? <p className="mt-4 text-center text-[18px] italic leading-relaxed text-[var(--rv-ink-muted)]">{meditation}</p> : null}
 
         <button type="button" onClick={() => setV2PadreOpen(v => !v)} className="mt-5 flex w-full items-center justify-between rounded-2xl border border-[var(--rv-border)] px-5 py-3.5 text-left">
@@ -1724,7 +1726,7 @@ export default function App() {
           <div className="mx-auto max-w-xl">
             <div className="mb-3 flex items-center justify-center gap-2">
               {Array.from({ length: 10 }).map((_, i) => (
-                <span key={i} className={'h-3.5 w-3.5 rounded-full border ' + (i < beadsFilled ? 'border-[#8a6d2f] bg-[#8a6d2f]' : 'border-[rgba(178,152,95,0.5)]')} />
+                <span key={i} data-testid={i < beadsFilled ? 'v2-bead-filled' : undefined} className={'h-3.5 w-3.5 rounded-full border ' + (i < beadsFilled ? 'border-[#8a6d2f] bg-[#8a6d2f]' : 'border-[rgba(178,152,95,0.5)]')} />
               ))}
             </div>
             <button
@@ -1733,7 +1735,7 @@ export default function App() {
               data-testid="prayer-advance"
               className="w-full rounded-2xl bg-[#8a6d2f] px-6 py-4 text-[20px] font-semibold text-white hover:bg-[#785d28]"
             >
-              {atGloria ? nextLabel : `Ave María ${currentAve} de 10 · toca para sumar`}
+              {atGloria ? nextLabel : 'Amén'}
             </button>
           </div>
         </div>
@@ -1869,6 +1871,17 @@ export default function App() {
                 className="text-[14px] text-[var(--rv-ink-muted)] underline transition-colors hover:text-[var(--rv-ink)]"
               >
                 {idioma === 'en' ? 'Choose another set in Menu' : 'Elegir otro misterio en el Menú'}
+              </button>
+            </div>
+
+            <div className="flex items-center gap-6 text-[14px] text-[var(--rv-ink-muted)]">
+              <span>{idioma === 'en' ? '5 mysteries · about 20 minutes' : '5 misterios · unos 20 minutos'}</span>
+              <button
+                type="button"
+                onClick={startSingleDecade}
+                className="underline underline-offset-4 transition-colors hover:text-[var(--rv-ink)]"
+              >
+                {idioma === 'en' ? 'Pray just one decade · 4 min' : 'Rezar solo una decena · 4 min'}
               </button>
             </div>
 
@@ -3788,7 +3801,7 @@ export default function App() {
         </>
       ) : null}
 
-      <div className={`fixed bottom-0 left-0 right-0${(screen.kind === 'splash' || screen.kind === 'step' || screen.kind === 'done' || (screen.kind === 'standalone' && (screen.prayerId === 'divina-misericordia' || screen.prayerId === 'siete-dolores'))) ? ' md:hidden' : ''}`}>
+      <div className={`fixed bottom-0 left-0 right-0${(screen.kind === 'splash' || screen.kind === 'step' || screen.kind === 'done' || (screen.kind === 'standalone' && (screen.prayerId === 'divina-misericordia' || screen.prayerId === 'siete-dolores'))) ? ' md:hidden' : ''}${(useV2Ui && (screen.kind === 'step' || screen.kind === 'done')) ? ' hidden' : ''}`}>
         <div className="w-full rounded-t-3xl border-t border-[rgba(26,26,26,0.10)] bg-white/90 shadow-2xl backdrop-blur">
           <div
             className="mx-auto w-full max-w-xl px-5 pt-5"

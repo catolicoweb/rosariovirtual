@@ -2,6 +2,39 @@ import type { Step } from '../../data/prayerSteps'
 import { PADRE_NUESTRO, AVE_MARIA, GLORIA, ORACION_FATIMA } from '../../data/prayerSteps'
 import { MYSTERY_NAMES } from '../../data/mystery'
 import { v2SegmentOf, v2RemainingMin, V2_ORDINALES, V2_MYSTERY_ADJ } from '../../v2shared'
+import { RosaryProgress, type BeadState } from '../RosaryProgress'
+
+// Maps the v2 progress onto the ornate 55-bead rosary graphic (5 decades ×
+// [1 Our Father + 10 Hail Marys]). The Our Father is content in v2, so its bead
+// is simply marked done while that decade is active.
+function buildV2Rosary(kind: 'step' | 'done', segment: number, sequenceIndex: number) {
+  const loop: BeadState[] = Array(55).fill('todo')
+  if (kind === 'done' || segment >= 6) {
+    // Final screen or the closing (Salve): the five decades are all prayed.
+    loop.fill('done')
+    return { loop, cross: 'done' as BeadState, tail: ['done', 'done', 'done', 'done'] as BeadState[], medal: 'done' as BeadState }
+  }
+  const curMys = segment >= 1 && segment <= 5 ? segment : 0
+  for (let d = 0; d < 5; d++) {
+    const base = d * 11
+    const decadeNum = d + 1
+    if (curMys > decadeNum) {
+      for (let k = 0; k < 11; k++) loop[base + k] = 'done'
+    } else if (curMys === decadeNum) {
+      loop[base] = 'done' // Our Father (prayed as content in v2)
+      for (let j = 1; j <= 10; j++) {
+        loop[base + j] = sequenceIndex >= j ? 'done' : sequenceIndex === j - 1 ? 'active' : 'todo'
+      }
+    }
+  }
+  const opened = segment >= 1
+  return {
+    loop,
+    cross: (opened ? 'done' : 'active') as BeadState,
+    tail: (opened ? ['done', 'done', 'done', 'done'] : ['todo', 'todo', 'todo', 'todo']) as BeadState[],
+    medal: (opened ? 'done' : 'todo') as BeadState,
+  }
+}
 
 // Desktop v2 — 3 columns (nav · prayer · rosary counter). Presentational: all
 // state lives in App; the right-column rosary fills one bead per Hail Mary and
@@ -58,15 +91,7 @@ export default function RosaryV2Desktop(props: Props) {
   const segment = kind === 'done' ? 7 : v2SegmentOf(step?.id)
   const misterioNum = segment >= 1 && segment <= 5 ? segment : 0
 
-  // Right-column counter: 5 decades × 10 beads.
-  const decadeFill = (d: number): number => {
-    const target = ['primer-misterio', 'segundo-misterio', 'tercer-misterio', 'cuarto-misterio', 'quinto-misterio'][d]
-    if (kind === 'done') return 10
-    const curSeg = segment
-    if (curSeg - 1 > d) return 10
-    if (curSeg - 1 === d && step?.id === target) return Math.min(sequenceIndex, 10)
-    return 0
-  }
+  const rosary = buildV2Rosary(kind, segment, sequenceIndex)
 
   const header = (() => {
     if (kind === 'done') return ''
@@ -77,21 +102,17 @@ export default function RosaryV2Desktop(props: Props) {
   })()
 
   const rightColumn = (
-    <div className="flex h-full flex-col justify-center gap-6 px-8">
-      {[0, 1, 2, 3, 4].map((d) => {
-        const filled = decadeFill(d)
-        const active = misterioNum === d + 1
-        return (
-          <div key={d} className={'flex items-center gap-3 ' + (active ? '' : 'opacity-70')}>
-            <span className="w-6 text-right text-[15px] text-[var(--rv-ink-muted)]">{V2_ORDINALES[d][0]}{d === 2 ? '' : ''}{['I', 'II', 'III', 'IV', 'V'][d]}</span>
-            <div className="flex gap-1.5">
-              {Array.from({ length: 10 }).map((_, i) => (
-                <span key={i} className={'h-3 w-3 rounded-full border ' + (i < filled ? 'border-[#8a6d2f] bg-[#8a6d2f]' : 'border-[rgba(178,152,95,0.5)]')} />
-              ))}
-            </div>
-          </div>
-        )
-      })}
+    <div className="flex h-full items-center justify-center px-4">
+      <RosaryProgress
+        loop={rosary.loop}
+        medal={rosary.medal}
+        tail={rosary.tail}
+        cross={rosary.cross}
+        onAdvance={props.onAdvance}
+        onBack={props.onBack}
+        centerEyebrow={mysteryLabel}
+        centerLabel={misterioNum > 0 ? MYSTERY_NAMES[mysteryId as keyof typeof MYSTERY_NAMES]?.es[misterioNum - 1] : undefined}
+      />
     </div>
   )
 
@@ -197,7 +218,10 @@ export default function RosaryV2Desktop(props: Props) {
         <h2 className="mt-1 text-[32px] font-medium leading-tight">{title}</h2>
         {props.cita ? <p className="mt-1 text-[18px] text-[#9a3b2f]">{props.cita}</p> : null}
         {props.meditation && props.showMeditaciones ? <p className="mt-3 text-[18px] italic leading-relaxed text-[var(--rv-ink-muted)]">{props.meditation}</p> : null}
-        <div className="mt-5 rounded-2xl border border-[var(--rv-border)] bg-white/55 px-5 py-3 text-[16px] text-[var(--rv-ink-muted)]">Padre nuestro — {props.prayerText('padre-nuestro', PADRE_NUESTRO).split('\n')[0]}…</div>
+        <div className="mt-5 rounded-2xl border border-[var(--rv-border)] bg-white/55 px-5 py-3">
+          <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Padre nuestro</div>
+          <p className="mt-1 whitespace-pre-line text-[16px] leading-relaxed text-[var(--rv-ink-muted)]">{props.prayerText('padre-nuestro', PADRE_NUESTRO)}</p>
+        </div>
         {atGloria ? (
           <div className="mt-4 rounded-2xl border border-[var(--rv-border)] bg-white/55 p-5">
             <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Gloria</div>
@@ -216,7 +240,17 @@ export default function RosaryV2Desktop(props: Props) {
     )
   }
 
-  const nextLabel = kind === 'done' ? '' : segment === 6 ? 'Amén' : (segment >= 1 && segment <= 5 && sequenceIndex >= 10) ? (misterioNum < 5 ? 'Siguiente misterio' : 'Ir al cierre') : segment === 0 ? 'Continuar' : 'Continuar'
+  const openingLabel = (() => {
+    const nextIsMystery = v2SegmentOf(activeSteps[stepIndex + 1]?.id) >= 1
+    const onLastItem = step?.kind !== 'sequence' || sequenceIndex >= step.sequence.items.length - 1
+    return nextIsMystery && onLastItem ? 'Ir al primer misterio' : 'Continuar'
+  })()
+  const nextLabel =
+    kind === 'done' ? ''
+      : segment === 0 ? openingLabel
+        : segment === 6 ? 'Amén'
+          : sequenceIndex >= 10 ? (misterioNum < 5 ? 'Siguiente misterio' : 'Ir al cierre')
+            : 'Amén'
 
   return (
     <div className="fixed inset-0 z-30 hidden bg-[var(--rv-paper)] md:flex md:flex-col">
