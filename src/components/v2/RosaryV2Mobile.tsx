@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from 'react'
+import type { CSSProperties, Dispatch, SetStateAction } from 'react'
 import { getMysteryOfDay, MYSTERY_NAMES, type Mystery } from '../../data/mystery'
 import { PADRE_NUESTRO, AVE_MARIA, GLORIA as GLORIA_V2, ORACION_FATIMA, type Step } from '../../data/prayerSteps'
 import { V2_ORDINALES, V2_MYSTERY_ADJ, V2_WEEKDAYS, v2SegmentOf, v2RemainingMin } from '../../v2shared'
@@ -52,18 +52,29 @@ export default function RosaryV2Mobile({
   startLitanyFromFinal,
   openPapaIntentions,
 }: RosaryV2MobileProps) {
-  const v2ProgressBar = (segment: number, fraction: number) => (
-    <div className="flex items-center gap-1.5" aria-hidden="true">
-      {Array.from({ length: 7 }).map((_, i) => {
-        const fill = i < segment ? 1 : i === segment ? Math.max(0.08, Math.min(fraction, 1)) : 0
-        return (
-          <div key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-[rgba(178,152,95,0.22)]">
-            <div className="h-full rounded-full bg-[#8a6d2f]" style={{ width: `${fill * 100}%` }} />
-          </div>
-        )
-      })}
+  // Banda de encabezado a todo el ancho (reemplaza la barra de 7 segmentos).
+  const headerBand = (left: string, right: string) => (
+    <div
+      className="-mx-5 flex items-center justify-between"
+      style={{ backgroundColor: '#EAE4D5', padding: '12px 20px', color: '#4A443B', fontSize: '15px' }}
+    >
+      <span>{left}</span>
+      <span>{right}</span>
     </div>
   )
+  // Estilo de una cuenta del rosario de la decena.
+  //   rezada  → relleno dorado   · pendiente → blanco con borde · actual → borde dorado + aro
+  const beadStyle = (state: 'prayed' | 'current' | 'pending', size: number): CSSProperties => ({
+    width: size,
+    height: size,
+    borderRadius: '9999px',
+    boxSizing: 'border-box',
+    ...(state === 'prayed'
+      ? { backgroundColor: '#7A5C22' }
+      : state === 'current'
+        ? { backgroundColor: '#ffffff', border: '1px solid #7A5C22', boxShadow: '0 0 0 4px rgba(122,92,34,0.18)' }
+        : { backgroundColor: '#ffffff', border: '1px solid #C9B994' }),
+  })
   const v2MysteryAdj = V2_MYSTERY_ADJ[mystery.id]
   const v2Ordinales = V2_ORDINALES
   const v2WeekdayNames = V2_WEEKDAYS
@@ -103,7 +114,7 @@ export default function RosaryV2Mobile({
     const tmwDay = v2WeekdayNames[new Date(Date.now() + 86_400_000).getDay()]
     return (
       <div className="pb-40">
-        {v2ProgressBar(7, 1)}
+        {headerBand(singleDecade ? 'Una decena' : 'Santo Rosario', '')}
         <div className="mt-10 flex flex-col items-center text-center">
           <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#8a6d2f]">
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#8a6d2f" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -158,11 +169,7 @@ export default function RosaryV2Mobile({
     const remaining = v2RemainingMin(0, 0)
     return (
       <div className="pb-40">
-        {v2ProgressBar(0, 0.5)}
-        <div className="mt-3 flex items-baseline justify-between">
-          <span className="text-[18px] font-medium">Oraciones iniciales</span>
-          <span className="text-[16px] text-[var(--rv-ink-muted)]">Faltan unos {remaining} min</span>
-        </div>
+        {headerBand('Oraciones iniciales', `Faltan unos ${remaining} min`)}
         <div className="mt-5 rounded-3xl border border-[var(--rv-border)] bg-white/55 p-6">
           <div className="mb-4 flex justify-center text-[var(--rv-ink)]">
             <svg width="30" height="42" viewBox="0 0 24 34" fill="none"><path d="M12 2v30M4 11h16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
@@ -213,11 +220,7 @@ export default function RosaryV2Mobile({
   if (segment === 6) {
     return (
       <div className="pb-40">
-        {v2ProgressBar(6, 1)}
-        <div className="mt-3 flex items-baseline justify-between">
-          <span className="text-[18px] font-medium">Cierre</span>
-          <span className="text-[16px] text-[var(--rv-ink-muted)]">Falta 1 min</span>
-        </div>
+        {headerBand('Cierre', 'Falta 1 min')}
         <div className="mt-5 rounded-3xl border border-[var(--rv-border)] bg-white/55 p-6">
           <div className="text-center text-[13px] font-semibold uppercase tracking-[0.12em] text-[#8a6d2f]">Para terminar</div>
           <h2 className="mt-2 text-center text-[30px] font-medium">La Salve</h2>
@@ -250,16 +253,12 @@ export default function RosaryV2Mobile({
 
   return (
     <div className="pb-44">
-      {v2ProgressBar(segment, fraction)}
-      <div className="mt-3 flex items-baseline justify-between">
-        <span className="text-[18px] font-medium">Misterio {misterioNum} de 5</span>
-        <span className="text-[16px] text-[var(--rv-ink-muted)]">Faltan unos {remaining} min</span>
-      </div>
+      {headerBand(`Misterio ${misterioNum} de 5`, `Faltan unos ${remaining} min`)}
       <p className="mt-4 text-center text-[16px] font-semibold uppercase tracking-[0.12em] text-[#8a6d2f]">{v2Ordinales[misterioNum - 1]} MISTERIO {v2MysteryAdj}</p>
       <h2 className="mt-1 text-center text-[30px] font-medium leading-tight">{title}</h2>
       {cita ? <p className="mt-1 text-center text-[18px] text-[#9a3b2f]">{cita}</p> : null}
       <img src={v2DecadeImage(misterioNum)} alt={title} className="mt-4 h-[180px] w-full rounded-2xl border border-[var(--rv-border)] object-cover" draggable={false} />
-      {meditation ? <p className="mt-4 text-center text-[18px] italic leading-relaxed text-[var(--rv-ink-muted)]">{meditation}</p> : null}
+      {meditation ? <p className="text-center italic leading-relaxed" style={{ marginTop: '16px', fontSize: '20px', color: '#1F1B16' }}>{meditation}</p> : null}
 
       <div className="mt-5 rounded-2xl border border-[var(--rv-border)] bg-white/55 p-5">
         {atPadre ? (
@@ -288,10 +287,31 @@ export default function RosaryV2Mobile({
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--rv-border)] bg-white px-4 pb-6 pt-3">
         <div className="mx-auto max-w-xl">
-          <div className="mb-3 flex items-center justify-center gap-2">
-            {Array.from({ length: 10 }).map((_, i) => (
-              <span key={i} data-testid={i < beadsFilled ? 'v2-bead-filled' : undefined} className={'h-3.5 w-3.5 rounded-full border ' + (i < beadsFilled ? 'border-[#8a6d2f] bg-[#8a6d2f]' : 'border-[rgba(178,152,95,0.5)]')} />
-            ))}
+          <div className="mb-3 flex justify-center">
+            <div className="relative flex items-center gap-[11px]">
+              {/* Hilo que une todas las cuentas por detrás */}
+              <div
+                className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2"
+                style={{ height: '1.5px', backgroundColor: '#CDBF9F' }}
+              />
+              {/* Padre nuestro: cuenta grande a la izquierda */}
+              <span className="relative z-10 block" style={beadStyle(atPadre ? 'current' : 'prayed', 22)} />
+              {/* 10 Ave Marías a la derecha */}
+              {Array.from({ length: 10 }).map((_, i) => {
+                const state: 'prayed' | 'current' | 'pending' =
+                  i < beadsFilled ? 'prayed'
+                    : !atPadre && !atGloria && i === beadsFilled ? 'current'
+                      : 'pending'
+                return (
+                  <span
+                    key={i}
+                    data-testid={i < beadsFilled ? 'v2-bead-filled' : undefined}
+                    className="relative z-10 block"
+                    style={beadStyle(state, 15)}
+                  />
+                )
+              })}
+            </div>
           </div>
           <button
             type="button"
