@@ -948,6 +948,32 @@ export default function App() {
       )
     })() : null}
 
+    {/* ── v2 mobile flow — pantalla completa, fuera del contenedor animado ─── */}
+    {useV2Ui && (screen.kind === 'step' || screen.kind === 'done') ? (
+      <RosaryV2Mobile
+        screen={screen}
+        activeSteps={activeSteps}
+        mystery={mystery}
+        idioma={idioma}
+        singleDecade={singleDecade}
+        ofrecerLetanias={ofrecerLetanias}
+        ofrecerPapa={ofrecerPapa}
+        fatimaJaculatoria={fatimaJaculatoria}
+        showMeditaciones={showMeditaciones}
+        v2PapaOpen={v2PapaOpen}
+        setV2PapaOpen={setV2PapaOpen}
+        rosaryStartTimeRef={rosaryStartTimeRef}
+        prayerText={prayerText}
+        v2DecadeImage={v2DecadeImage}
+        isFadingOut={isFadingOut}
+        advance={advance}
+        back={back}
+        restart={restart}
+        startLitanyFromFinal={startLitanyFromFinal}
+        openPapaIntentions={openPapaIntentions}
+      />
+    ) : null}
+
     {/* ── Desktop Splash Layout ────────────────────────────── */}
     {screen.kind === 'splash' ? (
       <DesktopSplash
@@ -1036,32 +1062,6 @@ export default function App() {
         transition={{ duration: isFadingOut ? 0.3 : 0.2, ease: 'easeOut' }}
         className="flex flex-col gap-6"
       >
-          {useV2Ui && (screen.kind === 'step' || screen.kind === 'done') ? (
-            <div className="md:hidden">
-              <RosaryV2Mobile
-                screen={screen}
-                activeSteps={activeSteps}
-                mystery={mystery}
-                idioma={idioma}
-                singleDecade={singleDecade}
-                ofrecerLetanias={ofrecerLetanias}
-                ofrecerPapa={ofrecerPapa}
-                fatimaJaculatoria={fatimaJaculatoria}
-                showMeditaciones={showMeditaciones}
-                v2PapaOpen={v2PapaOpen}
-                setV2PapaOpen={setV2PapaOpen}
-                rosaryStartTimeRef={rosaryStartTimeRef}
-                prayerText={prayerText}
-                v2DecadeImage={v2DecadeImage}
-                advance={advance}
-                back={back}
-                restart={restart}
-                startLitanyFromFinal={startLitanyFromFinal}
-                openPapaIntentions={openPapaIntentions}
-              />
-            </div>
-          ) : null}
-
           {screen.kind === 'splash' ? (
             <Splash
               mysteryLabel={idioma === 'en' ? {

@@ -337,6 +337,31 @@ describe('Contador de decena (v2)', () => {
   })
 })
 
+describe('Barra inferior fija (v2 mobile)', () => {
+  it('tras 12 toques de "Siguiente" el botón sigue montado y fuera del área que scrollea/anima', () => {
+    renderAppV2()
+    clickAdvance() // splash → inicio
+    advanceUntil(() => hasProgress(0)) // ya estamos en la decena (Padre nuestro)
+
+    // jsdom no calcula layout, así que no se puede medir el viewport real. En su
+    // lugar verificamos el invariante estructural que mantiene el botón a la vista:
+    // vive FUERA del contenedor que scrollea y se anima en la transición, por lo
+    // que la transición entre pasos nunca lo mueve ni lo saca de pantalla.
+    for (let n = 0; n < 12; n++) {
+      const btn = screen.getByTestId('prayer-advance')
+      const scroll = screen.getByTestId('v2-mobile-scroll')
+      expect(scroll.contains(btn)).toBe(false)
+      act(() => { fireEvent.click(btn) })
+      act(() => { vi.advanceTimersByTime(350) })
+    }
+
+    // Sigue presente después de los 12 toques.
+    expect(screen.queryByTestId('prayer-advance')).not.toBeNull()
+    const btn = screen.getByTestId('prayer-advance')
+    expect(screen.getByTestId('v2-mobile-scroll').contains(btn)).toBe(false)
+  })
+})
+
 describe('Deep-links de revisión (v2)', () => {
   it('?screen=decena abre la decena en el Padre nuestro', () => {
     renderApp('/?flow=v2&screen=decena')
