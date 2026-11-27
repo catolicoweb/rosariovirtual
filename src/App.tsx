@@ -44,7 +44,8 @@ import { getMysteryOfDay, MYSTERIES, MYSTERY_NAMES, type MysteryId } from './dat
 import { steps, buildStepsV2, buildStepsSingleDecade, PADRE_NUESTRO, AVE_MARIA, GLORIA as GLORIA_V2, ORACION_FATIMA } from './data/prayerSteps'
 import { type Screen, v2DeepLinkScreen } from './screen'
 import GlobalMenu from './components/GlobalMenu'
-import { resolveFlow, persistFlowAssignment } from './flow'
+import { resolveFlow } from './flow'
+import { useRosaryAnalytics } from './hooks/useRosaryAnalytics'
 import { V2_ORDINALES, V2_MYSTERY_ADJ, V2_WEEKDAYS, v2SegmentOf, v2RemainingMin } from './v2shared'
 import RosaryV2Desktop from './components/v2/RosaryV2Desktop'
 import { AVE_MARIA_TEXT, AVE_MARIA_LATIN_TEXT, PADRE_NUESTRO_TEXT, PATER_NOSTER_TEXT, GLORIA_LATIN_TEXT, SIGNUM_CRUCIS_PARAGRAPHS, CREDO_LATIN_PARAGRAPHS, OUR_FATHER_EN_TEXT, HAIL_MARY_EN_TEXT, GLORY_BE_EN_TEXT, SIGN_OF_CROSS_EN_PARAGRAPHS, APOSTLES_CREED_EN_PARAGRAPHS, ORATIO_FATIMAE_LATIN_TEXT, FATIMA_PRAYER_EN_TEXT } from './data/intencionesDelPapa'
@@ -121,24 +122,6 @@ export default function App() {
   const [isFadingOut, setIsFadingOut] = useState(false)
   const pendingRef = useRef<Screen | null>(null)
   const timeoutRef = useRef<number | null>(null)
-  // Analytics: milestones already fired for the current rosary run (avoid duplicates on back/forward)
-  const firedMilestonesRef = useRef<Set<string>>(new Set())
-  const includedLitanyRef = useRef<boolean>(false)
-  // Analytics: latest in-progress location, read by the abandon handler on tab hide
-  const abandonInfoRef = useRef<{ step: string; mystery: string } | null>(null)
-  // Analytics: prevents rosary_abandon from firing more than once per attempt
-  const abandonFiredRef = useRef<boolean>(false)
-  // Analytics: true between rosary_start and rosary_complete — abandon only fires
-  // for a genuine in-progress attempt (never for standalone reading or post-complete)
-  const attemptActiveRef = useRef<boolean>(false)
-  // Analytics: step reported by the last rosary_abandon, reused by rosary_resume
-  const abandonedStepRef = useRef<string | null>(null)
-  // Analytics: one-shot guard so rosary_resume fires at most once per abandon
-  const resumeFiredRef = useRef<boolean>(false)
-  // Analytics: timestamp (ms) when the current rosary attempt started
-  const rosaryStartTimeRef = useRef<number | null>(null)
-  // Analytics: type of the active rosary ('santo_rosario' | 'coronilla' | 'siete_dolores' | 'letanias')
-  const rosaryTypeRef = useRef<string | null>(null)
   const [showPrayerExpanded, setShowPrayerExpanded] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
     try {
@@ -195,16 +178,17 @@ export default function App() {
     }
   })
 
-  // Analytics: mirrors idioma state so the abandon closure always reads the latest value
-  const idiomaRef = useRef(idioma)
-  useEffect(() => {
-    idiomaRef.current = idioma
-    try {
-      window.localStorage.setItem('rv_idioma', idioma)
-    } catch {
-      return
-    }
-  }, [idioma])
+  // Analytics (GA4): refs de estado del intento, trackEvent, startAttempt y los
+  // efectos de abandono/reanudación. navigate() dispara los milestones usando
+  // estos refs y trackEvent.
+  const {
+    trackEvent,
+    startAttempt,
+    firedMilestonesRef,
+    includedLitanyRef,
+    rosaryTypeRef,
+    rosaryStartTimeRef,
+  } = useRosaryAnalytics({ flowVersion, flowResolution, mystery, idioma, activeSteps, screen })
 
   const [latinPrayers, setLatinPrayers] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
@@ -309,19 +293,6 @@ export default function App() {
     return () => window.removeEventListener('popstate', handler)
   }, [])
 
-  // Analytics: a direct deep link to /divinamisericordia or /sietedolores sets the
-  // screen via useState (not navigate), so it never fired rosary_start. Emit it once
-  // on mount so these landings are counted like any other attempt and their abandons
-  // line up with a start.
-  useEffect(() => {
-    if (screen.kind === 'standalone' && screen.prayerId === 'divina-misericordia') {
-      startAttempt('coronilla')
-    } else if (screen.kind === 'standalone' && screen.prayerId === 'siete-dolores') {
-      startAttempt('siete_dolores')
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
   // v2 desktop: spacebar sums an Ave María / advances a step.
   useEffect(() => {
     if (!useV2Ui) return
@@ -335,116 +306,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [useV2Ui, screen])
-
-  // Analytics: keep the latest in-progress location so the abandon handler can report it
-  useEffect(() => {
-    if (screen.kind === 'step') {
-      abandonInfoRef.current = {
-        step: activeSteps[screen.stepIndex]?.id ?? String(screen.stepIndex),
-        mystery: mystery.label,
-      }
-    } else if (screen.kind === 'standalone') {
-      abandonInfoRef.current = {
-        step: `${screen.prayerId}:${screen.stepIndex}`,
-        mystery: screen.prayerId,
-      }
-    } else {
-      abandonInfoRef.current = null
-    }
-  }, [screen, activeSteps, mystery.label])
-
-  // Analytics: report where the user left when they actually close/leave mid-prayer.
-  //
-  // Why not plain visibilitychange:
-  //   On Android WebView and iOS in-app browsers (Facebook/Instagram) the page loses
-  //   visibility on every notification, screen lock, or brief app-switch — triggering
-  //   the old handler 3-4 times per session even when the user returns immediately.
-  //
-  // Strategy:
-  //   • pagehide  — fires on real navigation/tab close; send immediately.
-  //   • visibilitychange (debounced 60 s) — catches WebView suspensions where pagehide
-  //     never fires; the 60-second delay filters out brief switches and reflective
-  //     pauses. If the user returns before 60 s, the timer is cancelled (no abandon).
-  //   • attemptActiveRef — abandon only fires for a genuine in-progress attempt
-  //     (set by rosary_start, cleared by rosary_complete); never post-complete or
-  //     while just reading a standalone prayer.
-  //   • abandonFiredRef — one-shot guard, reset only when a new rosary_start fires.
-  //   • rosary_resume — if the user comes back after an abandon was already sent,
-  //     emit a resume with the same step so false abandons can be netted out.
-  useEffect(() => {
-    let debounceTimer: number | null = null
-
-    function fireAbandon() {
-      if (!attemptActiveRef.current) return
-      if (abandonFiredRef.current) return
-      const info = abandonInfoRef.current
-      if (!info) return
-      abandonFiredRef.current = true
-      abandonedStepRef.current = info.step
-      resumeFiredRef.current = false
-      const startTime = rosaryStartTimeRef.current
-      const sessionDuration = startTime !== null
-        ? Math.floor((Date.now() - startTime) / 1000)
-        : -1
-      trackEvent('rosary_abandon', {
-        rosary_abandon_step: info.step,
-        mystery_name: info.mystery,
-        session_duration_at_abandon: sessionDuration,
-        language: idiomaRef.current,
-      })
-    }
-
-    function fireResumeIfNeeded() {
-      if (!abandonFiredRef.current || resumeFiredRef.current) return
-      resumeFiredRef.current = true
-      trackEvent('rosary_resume', {
-        rosary_abandon_step: abandonedStepRef.current ?? abandonInfoRef.current?.step ?? 'unknown',
-        mystery_name: abandonInfoRef.current?.mystery ?? 'unknown',
-        language: idiomaRef.current,
-      })
-    }
-
-    const onPageHide = () => {
-      if (debounceTimer !== null) { window.clearTimeout(debounceTimer); debounceTimer = null }
-      fireAbandon()
-    }
-
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') {
-        debounceTimer = window.setTimeout(fireAbandon, 60_000)
-      } else {
-        if (debounceTimer !== null) { window.clearTimeout(debounceTimer); debounceTimer = null }
-        fireResumeIfNeeded()
-      }
-    }
-
-    window.addEventListener('pagehide', onPageHide)
-    document.addEventListener('visibilitychange', onVisibility)
-    return () => {
-      window.removeEventListener('pagehide', onPageHide)
-      document.removeEventListener('visibilitychange', onVisibility)
-      if (debounceTimer !== null) window.clearTimeout(debounceTimer)
-    }
-    // Mount-once listener setup; trackEvent is a stable closure over refs.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  function trackEvent(name: string, params: Record<string, string | number>) {
-    if (name === 'rosary_complete') {
-      attemptActiveRef.current = false
-      try { localStorage.removeItem('rv_rosary_in_progress') } catch { /* noop */ }
-    }
-    // Centralized params on every rezo event. Spreading params last lets a caller
-    // override the defaults (e.g. rosary_start passes its own rosary_type).
-    const enriched = {
-      flow_version: flowVersion,
-      rosary_type: rosaryTypeRef.current ?? 'unknown',
-      ...params,
-    }
-    if (typeof gtag === 'function') {
-      gtag('event', name, enriched)
-    }
-  }
 
   const beadsModel = (() => {
     if (
@@ -645,39 +506,6 @@ export default function App() {
     }
 
     return { kind: 'step', stepIndex: prevStepIndex, sequenceIndex: 0 }
-  }
-
-  // Analytics: begin a tracked rosary attempt and emit rosary_start. Used from
-  // navigate() (splash → prayer) and from the URL-landing effect below, so a
-  // deep link to /divinamisericordia or /sietedolores is counted like any start.
-  function startAttempt(type: 'santo_rosario' | 'coronilla' | 'siete_dolores' | 'decena') {
-    abandonFiredRef.current = false
-    resumeFiredRef.current = false
-    abandonedStepRef.current = null
-    attemptActiveRef.current = true
-    rosaryStartTimeRef.current = Date.now()
-    rosaryTypeRef.current = type
-
-    // A/B: lock in the bucket the first time this person actually starts a rezo.
-    if (flowResolution.persistOnStart) persistFlowAssignment(flowVersion)
-
-    const isReconnected = (() => {
-      try { return localStorage.getItem('rv_rosary_in_progress') === '1' } catch { return false }
-    })()
-    try { localStorage.setItem('rv_rosary_in_progress', '1') } catch { /* noop */ }
-
-    const mysteryName =
-      type === 'coronilla' ? 'Coronilla de la Divina Misericordia'
-        : type === 'siete_dolores' ? 'Rosario de los Siete Dolores'
-          : mystery.label
-
-    trackEvent('rosary_start', {
-      type,
-      rosary_type: type,
-      mystery_name: mysteryName,
-      is_reconnected: isReconnected ? 1 : 0,
-      language: idiomaRef.current,
-    })
   }
 
   function navigate(next: Screen) {
