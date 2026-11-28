@@ -316,7 +316,7 @@ export default function RosaryV2Mobile({
           <p className="mt-4 text-center text-[16px] font-semibold uppercase tracking-[0.12em] text-[#8a6d2f]">{v2Ordinales[misterioNum - 1]} MISTERIO {v2MysteryAdj}</p>
           <h2 className="mt-1 text-center text-[30px] font-medium leading-tight">{title}</h2>
           {cita ? <p className="mt-1 text-center text-[18px] text-[#9a3b2f]">{cita}</p> : null}
-          <img src={v2DecadeImage(misterioNum)} alt={title} className="mt-4 h-[180px] w-full rounded-2xl border border-[var(--rv-border)] object-cover" draggable={false} />
+          <img src={v2DecadeImage(misterioNum)} alt={title} className="mt-4 aspect-[2.2/1] w-full rounded-2xl border border-[var(--rv-border)] object-cover object-center" draggable={false} />
           {meditation ? <p className="text-center italic leading-relaxed" style={{ marginTop: '16px', fontSize: 'calc(var(--rv-prayer-size) * 1.2)', color: '#1F1B16' }}>{meditation}</p> : null}
 
           <div className="mt-5 rounded-2xl border border-[var(--rv-border)] bg-white/55 p-5">

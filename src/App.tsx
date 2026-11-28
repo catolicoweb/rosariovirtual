@@ -31,6 +31,11 @@ import visitaJpg from './assets/visita.jpg'
 import nacimientoJpg from './assets/Nacimiento.jpg'
 import presentacionTemploJpg from './assets/presentacion-templo.jpg'
 import perdidoHalladoTemploJpg from './assets/perdido-hallado-templo.jpg'
+import gozoso1MobileJpg from './assets/gozoso-1-anunciacion-mobile.jpg'
+import gozoso2MobileJpg from './assets/gozoso-2-visitacion-mobile.jpg'
+import gozoso3MobileJpg from './assets/gozoso-3-nacimiento-mobile.jpg'
+import gozoso4MobileJpg from './assets/gozoso-4-presentacion-mobile.jpg'
+import gozoso5MobileJpg from './assets/gozoso-5-hallado-templo-mobile.jpg'
 import { getMysteryOfDay, MYSTERIES, type MysteryId } from './data/mystery'
 import { steps, buildStepsV2, buildStepsSingleDecade } from './data/prayerSteps'
 import { type Screen, v2DeepLinkScreen } from './screen'
@@ -623,7 +628,9 @@ export default function App() {
   }
   // Optional panoramic crop per mystery for the v2 mobile decade (imagen_mobile).
   // When absent we fall back to the normal scene image with object-fit: cover.
-  const mysteryStepImagesMobile: Partial<Record<MysteryId, (string | undefined)[]>> = {}
+  const mysteryStepImagesMobile: Partial<Record<MysteryId, (string | undefined)[]>> = {
+    gozosos: [gozoso1MobileJpg, gozoso2MobileJpg, gozoso3MobileJpg, gozoso4MobileJpg, gozoso5MobileJpg],
+  }
   const v2DecadeImage = (num: number): string =>
     mysteryStepImagesMobile[mystery.id]?.[num - 1] ?? mysteryStepImages[mystery.id][num - 1]
 
