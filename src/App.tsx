@@ -41,6 +41,11 @@ import doloroso2MobileJpg from './assets/doloroso-2-flagelacion-mobile.jpg'
 import doloroso3MobileJpg from './assets/doloroso-3-coronacion-mobile.jpg'
 import doloroso4MobileJpg from './assets/doloroso-4-cruz-mobile.jpg'
 import doloroso5MobileJpg from './assets/doloroso-5-crucifixion-mobile.jpg'
+import glorioso1MobileJpg from './assets/glorioso-1-resurreccion-mobile.jpg'
+import glorioso2MobileJpg from './assets/glorioso-2-ascension-mobile.jpg'
+import glorioso3MobileJpg from './assets/glorioso-3-pentecostes-mobile.jpg'
+import glorioso4MobileJpg from './assets/glorioso-4-asuncion-mobile.jpg'
+import glorioso5MobileJpg from './assets/glorioso-5-coronacion-mobile.jpg'
 import { getMysteryOfDay, MYSTERIES, type MysteryId } from './data/mystery'
 import { steps, buildStepsV2, buildStepsSingleDecade } from './data/prayerSteps'
 import { type Screen, v2DeepLinkScreen } from './screen'
@@ -636,6 +641,7 @@ export default function App() {
   const mysteryStepImagesMobile: Partial<Record<MysteryId, (string | undefined)[]>> = {
     gozosos: [gozoso1MobileJpg, gozoso2MobileJpg, gozoso3MobileJpg, gozoso4MobileJpg, gozoso5MobileJpg],
     dolorosos: [doloroso1MobileJpg, doloroso2MobileJpg, doloroso3MobileJpg, doloroso4MobileJpg, doloroso5MobileJpg],
+    gloriosos: [glorioso1MobileJpg, glorioso2MobileJpg, glorioso3MobileJpg, glorioso4MobileJpg, glorioso5MobileJpg],
   }
   const v2DecadeImage = (num: number): string =>
     mysteryStepImagesMobile[mystery.id]?.[num - 1] ?? mysteryStepImages[mystery.id][num - 1]
