@@ -46,6 +46,11 @@ import glorioso2MobileJpg from './assets/glorioso-2-ascension-mobile.jpg'
 import glorioso3MobileJpg from './assets/glorioso-3-pentecostes-mobile.jpg'
 import glorioso4MobileJpg from './assets/glorioso-4-asuncion-mobile.jpg'
 import glorioso5MobileJpg from './assets/glorioso-5-coronacion-mobile.jpg'
+import luminoso1MobileJpg from './assets/luminoso-1-bautismo-mobile.jpg'
+import luminoso2MobileJpg from './assets/luminoso-2-cana-mobile.jpg'
+import luminoso3MobileJpg from './assets/luminoso-3-anuncio-reino-mobile.jpg'
+import luminoso4MobileJpg from './assets/luminoso-4-transfiguracion-mobile.jpg'
+import luminoso5MobileJpg from './assets/luminoso-5-eucaristia-mobile.jpg'
 import { getMysteryOfDay, MYSTERIES, type MysteryId } from './data/mystery'
 import { steps, buildStepsV2, buildStepsSingleDecade } from './data/prayerSteps'
 import { type Screen, v2DeepLinkScreen } from './screen'
@@ -642,6 +647,7 @@ export default function App() {
     gozosos: [gozoso1MobileJpg, gozoso2MobileJpg, gozoso3MobileJpg, gozoso4MobileJpg, gozoso5MobileJpg],
     dolorosos: [doloroso1MobileJpg, doloroso2MobileJpg, doloroso3MobileJpg, doloroso4MobileJpg, doloroso5MobileJpg],
     gloriosos: [glorioso1MobileJpg, glorioso2MobileJpg, glorioso3MobileJpg, glorioso4MobileJpg, glorioso5MobileJpg],
+    luminosos: [luminoso1MobileJpg, luminoso2MobileJpg, luminoso3MobileJpg, luminoso4MobileJpg, luminoso5MobileJpg],
   }
   const v2DecadeImage = (num: number): string =>
     mysteryStepImagesMobile[mystery.id]?.[num - 1] ?? mysteryStepImages[mystery.id][num - 1]
