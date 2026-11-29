@@ -4,7 +4,7 @@
 //   AB_TEST_ENABLED  — turn on the 50/50 split between v1 and v2.
 //   FORCE_FLOW_V2    — ship v2 to 100% of users (set when the redesign is done;
 //                      takes precedence over the A/B split).
-export const AB_TEST_ENABLED = false
+export const AB_TEST_ENABLED = true
 export const FORCE_FLOW_V2 = false
 
 // Per-person bucket, so the same visitor always sees the same flow.

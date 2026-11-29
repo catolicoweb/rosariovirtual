@@ -34,6 +34,12 @@ function named(name: string) {
 }
 
 function renderApp(path = '/') {
+  // Con el A/B encendido, una visita sin ?flow= se asigna al azar. Los tests de
+  // v1 fuerzan ?flow=v1 por URL para ser deterministas (el override gana sobre el
+  // A/B); los de v2 ya pasan ?flow=v2 en el path.
+  if (!/[?&]flow=/.test(path)) {
+    path += (path.includes('?') ? '&' : '?') + 'flow=v1'
+  }
   window.history.pushState({}, '', path)
   installGtag()
   return render(<App />)

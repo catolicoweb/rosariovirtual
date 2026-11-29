@@ -48,8 +48,14 @@ describe('Asignación A/B de flujo', () => {
   const OFF = { abEnabled: false, forceV2: false }
   const ON = { abEnabled: true, forceV2: false }
 
-  it('switches apagados (default de deploy) → todos en v1, sin persistir', () => {
-    expect(resolveFlow()).toEqual({ version: 'v1', persistOnStart: false })
+  it('default de deploy = A/B encendido: visita nueva entra al 50/50 (FORCE_FLOW_V2 off)', () => {
+    // El deploy corre con AB_TEST_ENABLED = true, así que resolveFlow() sin opts
+    // reparte 50/50 y marca persistOnStart para fijar el bucket al iniciar.
+    vi.spyOn(Math, 'random').mockReturnValue(0.2)
+    expect(resolveFlow()).toEqual({ version: 'v1', persistOnStart: true })
+    vi.spyOn(Math, 'random').mockReturnValue(0.8)
+    expect(resolveFlow()).toEqual({ version: 'v2', persistOnStart: true })
+    // Forzando ambos switches apagados, sigue siendo v1 sin persistir.
     expect(resolveFlow(OFF)).toEqual({ version: 'v1', persistOnStart: false })
   })
 
