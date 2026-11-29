@@ -36,7 +36,10 @@ export default function Splash({ mysteryLabel, mysteryDays, coverImg, onStart, o
         <img
           src={coverImg}
           alt={mysteryLabel}
-          className="w-full rounded-xl border border-[var(--rv-border)] bg-white/40 object-contain"
+          className={
+            'w-full rounded-xl border border-[var(--rv-border)] bg-white/40 ' +
+            (v2 ? 'aspect-[3/4] object-cover object-center' : 'object-contain')
+          }
           draggable={false}
         />
       </PrayerCard>

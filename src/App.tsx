@@ -51,6 +51,10 @@ import luminoso2MobileJpg from './assets/luminoso-2-cana-mobile.jpg'
 import luminoso3MobileJpg from './assets/luminoso-3-anuncio-reino-mobile.jpg'
 import luminoso4MobileJpg from './assets/luminoso-4-transfiguracion-mobile.jpg'
 import luminoso5MobileJpg from './assets/luminoso-5-eucaristia-mobile.jpg'
+import portadaGozososJpg from './assets/portada-gozosos-nacimiento.jpg'
+import portadaDolorososJpg from './assets/portada-dolorosos-crucifixion.jpg'
+import portadaGloriososJpg from './assets/portada-gloriosos-resurreccion.jpg'
+import portadaLuminososJpg from './assets/portada-luminosos-eucaristia.jpg'
 import { getMysteryOfDay, MYSTERIES, type MysteryId } from './data/mystery'
 import { steps, buildStepsV2, buildStepsSingleDecade } from './data/prayerSteps'
 import { type Screen, v2DeepLinkScreen } from './screen'
@@ -889,6 +893,14 @@ export default function App() {
     luminosos: misteriosLuminososJpg,
   }[mystery.id]
 
+  // Portada vertical (3:4) por grupo de misterios, solo para la home v2.
+  const portadaV2 = {
+    gozosos: portadaGozososJpg,
+    dolorosos: portadaDolorososJpg,
+    gloriosos: portadaGloriososJpg,
+    luminosos: portadaLuminososJpg,
+  }[mystery.id]
+
   const mysteryLabelEn = {
     gozosos: 'Joyful Mysteries',
     dolorosos: 'Sorrowful Mysteries',
@@ -1002,7 +1014,7 @@ export default function App() {
     {/* ── Desktop Splash Layout ────────────────────────────── */}
     {screen.kind === 'splash' ? (
       <DesktopSplash
-        coverImgSrc={coverImgSrc}
+        coverImgSrc={useV2Ui ? portadaV2 : coverImgSrc}
         idioma={idioma}
         mysteryLabelEn={mysteryLabelEn}
         mystery={mystery}
@@ -1101,7 +1113,7 @@ export default function App() {
                 gloriosos: 'Wednesdays and Sundays',
                 luminosos: 'Thursdays',
               }[mystery.id] : mystery.days}
-              coverImg={{
+              coverImg={useV2Ui ? portadaV2 : {
                 gloriosos: misteriosGloriososJpg,
                 dolorosos: misteriosDolorososJpg,
                 gozosos: misteriosGozososJpg,
