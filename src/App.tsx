@@ -533,6 +533,12 @@ export default function App() {
       } else if (nextId === 'la-salve') {
         // The 5th mystery just finished — the meaningful "prayed the rosary" milestone
         fireOnce('mysteries', 'rosary_mysteries_complete', { mystery_name: mystery.label })
+        // v2: la Salve ES la pantalla de cierre (no hay 'antes-de-finalizar'), así que
+        // rosary_reached_closing se dispara acá, una sola vez por intento, con los
+        // mismos parámetros que en v1. El 'closing' key comparte el guard once-per-attempt.
+        if (flowVersion === 'v2') {
+          fireOnce('closing', 'rosary_reached_closing', { mystery_name: mystery.label })
+        }
       } else if (nextId === 'antes-de-finalizar') {
         // v1 only (v2 has no separate closing-choice step; see the 'done' branch).
         fireOnce('closing', 'rosary_reached_closing', { mystery_name: mystery.label })

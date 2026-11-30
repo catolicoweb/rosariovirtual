@@ -295,6 +295,31 @@ describe('Flujo v2 (flag encendido)', () => {
     expect(named('rosary_complete')).toHaveLength(1)
     expect(named('litany_start')).toHaveLength(1)
   })
+
+  it('v2: rosary_reached_closing se dispara una sola vez al llegar a la Salve, con los mismos parámetros que v1', () => {
+    renderAppV2()
+    clickAdvance()
+    advanceUntil(() => named('rosary_reached_closing').length > 0)
+
+    const rc = named('rosary_reached_closing')
+    expect(rc).toHaveLength(1)
+    expect(rc[0].params.flow_version).toBe('v2')
+    expect(rc[0].params.rosary_type).toBe('santo_rosario')
+    expect(rc[0].params.mystery_name).toBeTruthy()
+
+    // una sola vez por intento aunque se complete el rezo
+    advanceUntil(() => named('rosary_complete').length > 0)
+    expect(named('rosary_reached_closing')).toHaveLength(1)
+  })
+
+  it('v1: rosary_reached_closing sigue disparándose (en antes-de-finalizar), sin duplicarse', () => {
+    renderApp() // v1
+    clickAdvance()
+    advanceUntil(() => named('rosary_reached_closing').length > 0)
+    const rc = named('rosary_reached_closing')
+    expect(rc).toHaveLength(1)
+    expect(rc[0].params.flow_version).toBe('v1')
+  })
 })
 
 describe('Contador de decena (v2)', () => {
