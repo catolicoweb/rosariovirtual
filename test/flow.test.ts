@@ -48,14 +48,19 @@ describe('Asignación A/B de flujo', () => {
   const OFF = { abEnabled: false, forceV2: false }
   const ON = { abEnabled: true, forceV2: false }
 
-  it('default de deploy = A/B encendido: visita nueva entra al 50/50 (FORCE_FLOW_V2 off)', () => {
-    // El deploy corre con AB_TEST_ENABLED = true, así que resolveFlow() sin opts
-    // reparte 50/50 y marca persistOnStart para fijar el bucket al iniciar.
+  it('default de deploy = v2 para todos, aunque haya quedado v1 guardada del A/B', () => {
+    // Visita nueva: v2 sin importar el azar, y sin guardar nada.
     vi.spyOn(Math, 'random').mockReturnValue(0.2)
-    expect(resolveFlow()).toEqual({ version: 'v1', persistOnStart: true })
-    vi.spyOn(Math, 'random').mockReturnValue(0.8)
-    expect(resolveFlow()).toEqual({ version: 'v2', persistOnStart: true })
-    // Forzando ambos switches apagados, sigue siendo v1 sin persistir.
+    expect(resolveFlow()).toEqual({ version: 'v2', persistOnStart: false })
+    // Visitante que durante la prueba quedó asignado a v1.
+    persistFlowAssignment('v1')
+    expect(resolveFlow()).toEqual({ version: 'v2', persistOnStart: false })
+    // v1 sigue disponible como respaldo por URL.
+    window.history.pushState({}, '', '/?flow=v1')
+    expect(resolveFlow().version).toBe('v1')
+  })
+
+  it('ambos switches apagados → todos en v1, sin persistir', () => {
     expect(resolveFlow(OFF)).toEqual({ version: 'v1', persistOnStart: false })
   })
 

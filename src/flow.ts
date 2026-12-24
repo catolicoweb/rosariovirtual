@@ -1,11 +1,12 @@
 // ── Flow A/B configuration ────────────────────────────────────────────────
-// Two switches, nothing else. Both OFF right now → every user gets v1, so the
-// new measurement runs with the current flow until the v2 screens are ready.
-//   AB_TEST_ENABLED  — turn on the 50/50 split between v1 and v2.
-//   FORCE_FLOW_V2    — ship v2 to 100% of users (set when the redesign is done;
-//                      takes precedence over the A/B split).
+// v2 ships to 100% of users. v1 stays in the code, switched off, as a backup.
+//   FORCE_FLOW_V2    — everyone gets v2; takes precedence over the A/B split and
+//                      over any bucket stored during the test. Set to false to
+//                      go back to the A/B test exactly as it was.
+//   AB_TEST_ENABLED  — the 50/50 split; has no effect while FORCE_FLOW_V2 is on.
+// To send everyone back to v1, set both to false. ?flow=v1 still opens v1.
 export const AB_TEST_ENABLED = true
-export const FORCE_FLOW_V2 = false
+export const FORCE_FLOW_V2 = true
 
 // Per-person bucket, so the same visitor always sees the same flow.
 export const FLOW_ASSIGNMENT_KEY = 'rv_flow_assignment'
