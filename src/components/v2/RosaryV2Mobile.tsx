@@ -1,9 +1,10 @@
 import { motion } from 'framer-motion'
 import { useEffect, useRef, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from 'react'
-import { getMysteryOfDay, MYSTERY_NAMES, type Mystery } from '../../data/mystery'
+import { getMysteryOfDay, MYSTERY_LABELS_EN, MYSTERY_NAMES, type Mystery } from '../../data/mystery'
 import { PADRE_NUESTRO, AVE_MARIA, GLORIA as GLORIA_V2, ORACION_FATIMA, type Step } from '../../data/prayerSteps'
-import { V2_ORDINALES, V2_MYSTERY_ADJ, V2_WEEKDAYS, v2SegmentOf, v2RemainingMin } from '../../v2shared'
+import { V2_WEEKDAYS, v2MysteryHeading, v2SegmentOf, v2RemainingMin } from '../../v2shared'
 import { CITAS_BIBLICAS, meditacionAt } from '../../data/meditaciones'
+import { SIGN_OF_CROSS_EN_PARAGRAPHS } from '../../data/intencionesDelPapa'
 import type { Screen } from '../../screen'
 
 type RosaryV2MobileProps = {
@@ -60,6 +61,7 @@ export default function RosaryV2Mobile({
   startLitanyFromFinal,
   openPapaIntentions,
 }: RosaryV2MobileProps) {
+  const t = (es: string, en: string) => (idioma === 'en' ? en : es)
   const scrollRef = useRef<HTMLDivElement>(null)
   const scrollKey =
     screen.kind === 'step' ? `step-${screen.stepIndex}-${screen.sequenceIndex}` : screen.kind
@@ -122,7 +124,7 @@ export default function RosaryV2Mobile({
           onClick={back}
           className="rounded-2xl border border-[var(--rv-border)] px-7 py-4 text-[18px] text-[var(--rv-ink)] hover:bg-[rgba(26,26,26,0.04)]"
         >
-          Atrás
+          {t('Atrás', 'Back')}
         </button>
       ) : null}
       <button
@@ -141,7 +143,7 @@ export default function RosaryV2Mobile({
     <button
       type="button"
       onClick={back}
-      aria-label="Atrás"
+      aria-label={t('Atrás', 'Back')}
       className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[var(--rv-border)] text-[var(--rv-ink)] hover:bg-[rgba(26,26,26,0.04)]"
     >
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -163,9 +165,7 @@ export default function RosaryV2Mobile({
     </div>
   )
 
-  const v2MysteryAdj = V2_MYSTERY_ADJ[mystery.id]
-  const v2Ordinales = V2_ORDINALES
-  const v2WeekdayNames = V2_WEEKDAYS
+  const mysteryLabel = t(mystery.label, MYSTERY_LABELS_EN[mystery.id])
 
   if (screen.kind !== 'step' && screen.kind !== 'done') return null
 
@@ -177,51 +177,51 @@ export default function RosaryV2Mobile({
       ? Math.max(1, Math.round((Date.now() - rosaryStartTimeRef.current) / 60000))
       : 20
     const tomorrow = getMysteryOfDay(new Date(Date.now() + 86_400_000))
-    const tmwDay = v2WeekdayNames[new Date(Date.now() + 86_400_000).getDay()]
+    const tmwDay = V2_WEEKDAYS[idioma][new Date(Date.now() + 86_400_000).getDay()]
     content = (
       <>
-        {headerBand(singleDecade ? 'Una decena' : 'Santo Rosario', '')}
+        {headerBand(singleDecade ? t('Una decena', 'One decade') : t('Santo Rosario', 'Holy Rosary'), '')}
         <div className="mt-10 flex flex-col items-center text-center">
           <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#8a6d2f]">
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#8a6d2f" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </div>
-          <h1 className="mt-6 text-[34px] font-medium">{singleDecade ? 'Rezaste una decena' : 'Rezaste el Santo Rosario'}</h1>
-          <p className="mt-2 text-[18px] text-[var(--rv-ink-muted)]">{mystery.label} · {elapsed} {elapsed === 1 ? 'minuto' : 'minutos'}</p>
+          <h1 className="mt-6 text-[34px] font-medium">{singleDecade ? t('Rezaste una decena', 'You prayed one decade') : t('Rezaste el Santo Rosario', 'You prayed the Holy Rosary')}</h1>
+          <p className="mt-2 text-[18px] text-[var(--rv-ink-muted)]">{mysteryLabel} · {elapsed} {elapsed === 1 ? t('minuto', 'minute') : t('minutos', 'minutes')}</p>
         </div>
 
         {!singleDecade && (ofrecerLetanias || ofrecerPapa) ? (
           <div className="mx-auto mt-10 max-w-xl">
-            <p className="mb-3 text-[17px] text-[var(--rv-ink-muted)]">Si quieres, puedes sumar:</p>
+            <p className="mb-3 text-[17px] text-[var(--rv-ink-muted)]">{t('Si quieres, puedes sumar:', 'If you wish, you can add:')}</p>
             {ofrecerLetanias ? (
               <button type="button" onClick={startLitanyFromFinal} className="mb-3 flex w-full items-center justify-between rounded-2xl border border-[var(--rv-border)] px-5 py-4 text-left hover:bg-[rgba(178,152,95,0.06)]">
-                <span><span className="block text-[20px] font-medium">Letanías de la Virgen</span><span className="block text-[15px] text-[var(--rv-ink-muted)]">Unos 5 minutos</span></span>
+                <span><span className="block text-[20px] font-medium">{t('Letanías de la Virgen', 'Litany of the Virgin Mary')}</span><span className="block text-[15px] text-[var(--rv-ink-muted)]">{t('Unos 5 minutos', 'About 5 minutes')}</span></span>
                 <span className="text-[#8a6d2f]">›</span>
               </button>
             ) : null}
             {ofrecerPapa ? (
               <button type="button" onClick={openPapaIntentions} className="flex w-full items-center justify-between rounded-2xl border border-[var(--rv-border)] px-5 py-4 text-left hover:bg-[rgba(178,152,95,0.06)]">
-                <span><span className="block text-[20px] font-medium">Por las intenciones del Papa</span><span className="block text-[15px] text-[var(--rv-ink-muted)]">Padre nuestro, Ave María y Gloria · para la indulgencia</span></span>
+                <span><span className="block text-[20px] font-medium">{t('Por las intenciones del Papa', 'For the Pope\'s intentions')}</span><span className="block text-[15px] text-[var(--rv-ink-muted)]">{t('Padre nuestro, Ave María y Gloria · para la indulgencia', 'Our Father, Hail Mary and Glory Be · for the indulgence')}</span></span>
                 <span className="text-[#8a6d2f]">›</span>
               </button>
             ) : null}
             {v2PapaOpen ? (
               <div className="mt-4 rounded-2xl border border-[var(--rv-border)] bg-white/60 p-5">
-                {[['Padre nuestro', prayerText('padre-nuestro', PADRE_NUESTRO)], ['Ave María', prayerText('avemaria-1', AVE_MARIA)], ['Gloria', prayerText('gloria', GLORIA_V2)]].map(([t, body]) => (
-                  <div key={t} className="mb-4">
-                    <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{t}</div>
+                {[[t('Padre nuestro', 'Our Father'), prayerText('padre-nuestro', PADRE_NUESTRO)], [t('Ave María', 'Hail Mary'), prayerText('avemaria-1', AVE_MARIA)], [t('Gloria', 'Glory Be'), prayerText('gloria', GLORIA_V2)]].map(([name, body]) => (
+                  <div key={name} className="mb-4">
+                    <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{name}</div>
                     <p className="mt-1 whitespace-pre-line text-[17px] leading-relaxed">{body}</p>
                   </div>
                 ))}
-                <button type="button" onClick={() => setV2PapaOpen(false)} className="mt-1 rounded-xl border border-[var(--rv-border)] px-5 py-2.5 text-[16px]">Listo</button>
+                <button type="button" onClick={() => setV2PapaOpen(false)} className="mt-1 rounded-xl border border-[var(--rv-border)] px-5 py-2.5 text-[16px]">{t('Listo', 'Done')}</button>
               </div>
             ) : null}
           </div>
         ) : null}
 
-        {!singleDecade ? <p className="mt-10 text-center text-[16px] text-[var(--rv-ink-muted)]">Mañana, {tmwDay}: {tomorrow.label}</p> : null}
+        {!singleDecade ? <p className="mt-10 text-center text-[16px] text-[var(--rv-ink-muted)]">{t('Mañana', 'Tomorrow')}, {tmwDay}: {t(tomorrow.label, MYSTERY_LABELS_EN[tomorrow.id])}</p> : null}
       </>
     )
-    bar = barShell(bottomButtons({ label: 'Terminar', onClick: restart }, false))
+    bar = barShell(bottomButtons({ label: t('Terminar', 'Finish'), onClick: restart }, false))
   } else {
     // screen.kind === 'step'
     const step = activeSteps[screen.stepIndex]
@@ -234,7 +234,7 @@ export default function RosaryV2Mobile({
       const remaining = v2RemainingMin(0, 0)
       content = (
         <>
-          {headerBand('Oraciones iniciales', `Faltan unos ${remaining} min`)}
+          {headerBand(t('Oraciones iniciales', 'Opening prayers'), t(`Faltan unos ${remaining} min`, `About ${remaining} min left`))}
           <div className="mt-5 rounded-3xl border border-[var(--rv-border)] bg-white/55 p-6">
             <div className="mb-4 flex justify-center text-[var(--rv-ink)]">
               <svg width="30" height="42" viewBox="0 0 24 34" fill="none"><path d="M12 2v30M4 11h16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
@@ -242,15 +242,15 @@ export default function RosaryV2Mobile({
             {step.kind === 'text' && step.id === 'inicio' ? (
               <div className="flex flex-col gap-5" style={{ fontSize: 'var(--rv-prayer-size)' }}>
                 <div>
-                  <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Señal de la Cruz</div>
+                  <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{t('Señal de la Cruz', 'Sign of the Cross')}</div>
                   <p className="mt-1 leading-relaxed">{step.paragraphs[0]} {step.paragraphs[1]}</p>
                 </div>
                 <div>
-                  <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Invocación</div>
+                  <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{t('Invocación', 'Invocation')}</div>
                   <p className="mt-1 whitespace-pre-line leading-relaxed">{step.paragraphs[2]}</p>
                 </div>
                 <div>
-                  <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Gloria</div>
+                  <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{t('Gloria', 'Glory Be')}</div>
                   <p className="mt-1 whitespace-pre-line leading-relaxed">{step.paragraphs[3]}</p>
                 </div>
               </div>
@@ -275,26 +275,26 @@ export default function RosaryV2Mobile({
       )
       const nextIsMystery = v2SegmentOf(activeSteps[screen.stepIndex + 1]?.id) !== 0
       const onLastItem = step.kind === 'text' || screen.sequenceIndex >= step.sequence.items.length - 1
-      const label = nextIsMystery && onLastItem ? 'Ir al primer misterio' : 'Continuar'
+      const label = nextIsMystery && onLastItem ? t('Ir al primer misterio', 'Go to the first mystery') : t('Continuar', 'Continue')
       bar = barShell(bottomButtons({ label, onClick: advance, testid: true }, true))
     } else if (segment === 6) {
       // Cierre (la-salve): Salve + final sign of the cross
       content = (
         <>
-          {headerBand('Cierre', 'Falta 1 min')}
+          {headerBand(t('Cierre', 'Closing'), t('Falta 1 min', '1 min left'))}
           <div className="mt-5 rounded-3xl border border-[var(--rv-border)] bg-white/55 p-6">
-            <div className="text-center text-[13px] font-semibold uppercase tracking-[0.12em] text-[#8a6d2f]">Para terminar</div>
-            <h2 className="mt-2 text-center text-[30px] font-medium">La Salve</h2>
+            <div className="text-center text-[13px] font-semibold uppercase tracking-[0.12em] text-[#8a6d2f]">{t('Para terminar', 'To finish')}</div>
+            <h2 className="mt-2 text-center text-[30px] font-medium">{t('La Salve', 'Hail Holy Queen')}</h2>
             <div className="mt-4 flex flex-col gap-3" style={{ fontSize: 'var(--rv-prayer-size)' }}>
               {(step.kind === 'text' ? step.paragraphs : []).map((p, i) => (
                 <p key={i} className="whitespace-pre-line leading-relaxed">{p}</p>
               ))}
-              <p className="mt-2 leading-relaxed">En el nombre del Padre, del Hijo y del Espíritu Santo. Amén.</p>
+              <p className="mt-2 leading-relaxed">{t('En el nombre del Padre, del Hijo y del Espíritu Santo. Amén.', SIGN_OF_CROSS_EN_PARAGRAPHS[1])}</p>
             </div>
           </div>
         </>
       )
-      bar = barShell(squareBackRow({ label: 'Amén', onClick: advance, testid: true }))
+      bar = barShell(squareBackRow({ label: t('Amén', 'Amen'), onClick: advance, testid: true }))
     } else {
       // Decade (segment 1..5): padre-nuestro (seq 0), avemaria-1..10 (seq 1..10), gloria (seq 11).
       const seqIdx = screen.sequenceIndex
@@ -303,17 +303,17 @@ export default function RosaryV2Mobile({
       const beadsFilled = Math.max(0, Math.min(seqIdx - 1, 10))
       const fraction = beadsFilled / 10
       const remaining = v2RemainingMin(segment, fraction)
-      const title = MYSTERY_NAMES[mystery.id].es[misterioNum - 1]
+      const title = MYSTERY_NAMES[mystery.id][idioma][misterioNum - 1]
       const cita = CITAS_BIBLICAS[mystery.id]?.[misterioNum] ?? ''
       const meditation = showMeditaciones && !atGloria && !atPadre
         ? meditacionAt(idioma, mystery.id, misterioNum, seqIdx - 1)
         : null
-      const nextLabel = misterioNum < 5 ? 'Siguiente misterio' : 'Ir al cierre'
+      const nextLabel = misterioNum < 5 ? t('Siguiente misterio', 'Next mystery') : t('Ir al cierre', 'Go to the closing')
 
       content = (
         <>
-          {headerBand(`Misterio ${misterioNum} de 5`, `Faltan unos ${remaining} min`)}
-          <p className="mt-4 text-center text-[16px] font-semibold uppercase tracking-[0.12em] text-[#8a6d2f]">{v2Ordinales[misterioNum - 1]} MISTERIO {v2MysteryAdj}</p>
+          {headerBand(t(`Misterio ${misterioNum} de 5`, `Mystery ${misterioNum} of 5`), t(`Faltan unos ${remaining} min`, `About ${remaining} min left`))}
+          <p className="mt-4 text-center text-[16px] font-semibold uppercase tracking-[0.12em] text-[#8a6d2f]">{v2MysteryHeading(idioma, mystery.id, misterioNum)}</p>
           <h2 className="mt-1 text-center text-[30px] font-medium leading-tight">{title}</h2>
           {cita ? <p className="mt-1 text-center text-[18px] text-[#9a3b2f]">{cita}</p> : null}
           <img src={v2DecadeImage(misterioNum)} alt={title} className="mt-4 aspect-[2.2/1] w-full rounded-2xl border border-[var(--rv-border)] object-cover object-center" draggable={false} />
@@ -322,23 +322,23 @@ export default function RosaryV2Mobile({
           <div className="mt-5 rounded-2xl border border-[var(--rv-border)] bg-white/55 p-5">
             {atPadre ? (
               <>
-                <div className="text-[19px] font-medium">Padre nuestro</div>
+                <div className="text-[19px] font-medium">{t('Padre nuestro', 'Our Father')}</div>
                 <p className="mt-1 whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('padre-nuestro', PADRE_NUESTRO)}</p>
               </>
             ) : atGloria ? (
               <>
-                <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Gloria</div>
+                <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{t('Gloria', 'Glory Be')}</div>
                 <p className="mt-1 whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('gloria', GLORIA_V2)}</p>
                 {fatimaJaculatoria ? (
                   <>
-                    <div className="mt-4 text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Oración de Fátima</div>
+                    <div className="mt-4 text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{t('Oración de Fátima', 'Fatima Prayer')}</div>
                     <p className="mt-1 whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('fatima', ORACION_FATIMA)}</p>
                   </>
                 ) : null}
               </>
             ) : (
               <>
-                <div className="text-[19px] font-medium">Ave María</div>
+                <div className="text-[19px] font-medium">{t('Ave María', 'Hail Mary')}</div>
                 <p className="mt-1 whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('avemaria-1', AVE_MARIA)}</p>
               </>
             )}
@@ -381,7 +381,7 @@ export default function RosaryV2Mobile({
               data-testid="prayer-advance"
               className="flex h-14 flex-1 items-center justify-center rounded-2xl bg-[#8a6d2f] px-6 text-[20px] font-semibold text-white hover:bg-[#785d28]"
             >
-              {atGloria ? nextLabel : 'Siguiente'}
+              {atGloria ? nextLabel : t('Siguiente', 'Next')}
             </button>
           </div>
         </div>,

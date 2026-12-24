@@ -196,10 +196,10 @@ export default function GlobalMenu({
                   </button>
                 </div>
                 {([
-                  { label: 'Inicio tradicional', on: inicioTradicional, toggle: () => setInicioTradicional(v => !v) },
-                  { label: 'Jaculatoria de Fátima', on: fatimaJaculatoria, toggle: () => setFatimaJaculatoria(v => !v) },
-                  { label: 'Ofrecer letanías', on: ofrecerLetanias, toggle: () => setOfrecerLetanias(v => !v) },
-                  { label: 'Ofrecer oración por el Papa', on: ofrecerPapa, toggle: () => setOfrecerPapa(v => !v) },
+                  { label: idioma === 'en' ? 'Traditional opening' : 'Inicio tradicional', on: inicioTradicional, toggle: () => setInicioTradicional(v => !v) },
+                  { label: idioma === 'en' ? 'Fátima prayer' : 'Jaculatoria de Fátima', on: fatimaJaculatoria, toggle: () => setFatimaJaculatoria(v => !v) },
+                  { label: idioma === 'en' ? 'Offer the litany' : 'Ofrecer letanías', on: ofrecerLetanias, toggle: () => setOfrecerLetanias(v => !v) },
+                  { label: idioma === 'en' ? 'Offer prayers for the Pope' : 'Ofrecer oración por el Papa', on: ofrecerPapa, toggle: () => setOfrecerPapa(v => !v) },
                 ]).map(row => (
                   <div key={row.label} className="flex items-center justify-between px-5 py-4">
                     <span className="text-[18px]">{row.label}</span>

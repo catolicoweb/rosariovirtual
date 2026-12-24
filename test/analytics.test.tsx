@@ -462,4 +462,46 @@ describe('Rezar solo una decena', () => {
     // la pantalla final dice "Rezaste una decena"
     expect(screen.getAllByText(/Rezaste una decena/i).length).toBeGreaterThan(0)
   })
+  it('volver al inicio y tocar "Iniciar Rosario" reza el rosario completo', () => {
+    renderApp()
+    clickButton(/Rezar 1 decena/)
+    clickButton(/Atrás/) // → inicio
+    clickButton(/Iniciar Rosario/)
+
+    expect(named('rosary_start').map((c) => c.params.rosary_type)).toEqual(['decena', 'santo_rosario'])
+    expect(screen.getAllByText('Oraciones iniciales').length).toBeGreaterThan(0)
+    expect(named('rosary_progress')).toHaveLength(0)
+    clickAdvance()
+    expect(hasProgress(0)).toBe(true)
+  })
+})
+
+describe('Rosario en inglés', () => {
+  it('de punta a punta no deja textos en español y manda los mismos eventos', () => {
+    const spanish = /[¿¡ñáíóú]|\b(Atrás|Siguiente|Misterios?|Padre|Santo|Rosario|Oraciones|Gloria al|Faltan?|Mañana|Terminar|Listo|Señal|Jaculatoria|Ofrecer|Inicio|minutos?|Letan|Si quieres|barra)\b/i
+    const run = (idioma: 'es' | 'en') => {
+      cleanup()
+      localStorage.clear()
+      localStorage.setItem('rv_idioma', idioma)
+      localStorage.setItem('rv_v2_inicio_tradicional', '1')
+      localStorage.setItem('rv_v2_fatima', '1')
+      renderApp('/?flow=v2&screen=ajustes') // con el menú de ajustes abierto
+      const check = () => {
+        const labels = [...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label'))
+        const seen = [...labels.filter((l) => l !== 'Español' && l !== 'Rosario'), ...document.querySelectorAll('body *')]
+          .map((x) => (typeof x === 'string' ? x : [...((x as Element)?.childNodes ?? [])].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('')))
+          .filter((x) => x && spanish.test(x.replace(/F[áa]tima/g, '')))
+        if (idioma === 'en') expect(seen).toEqual([])
+        else expect(seen.length).toBeGreaterThan(0)
+      }
+      check()
+      for (let i = 0; i < 90 && named('rosary_complete').length === 0; i++) { clickAdvance(); check() }
+      clickButton(idioma === 'en' ? /For the Pope's intentions/ : /intenciones del Papa/)
+      check()
+      return calls.map((c) => ({ ...c, params: { ...c.params, language: undefined } }))
+    }
+    const es = run('es')
+    expect(es.at(-1)?.name).toBe('papa_intentions_start')
+    expect(run('en')).toEqual(es)
+  })
 })

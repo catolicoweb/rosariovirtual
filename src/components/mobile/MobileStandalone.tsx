@@ -9,7 +9,7 @@ import { SIETE_DOLORES_DATA } from '../../data/sieteDolores'
 import {
   SIGNUM_CRUCIS_PARAGRAPHS, SIGN_OF_CROSS_EN_PARAGRAPHS, CREDO_LATIN_PARAGRAPHS, APOSTLES_CREED_EN_PARAGRAPHS,
   AVE_MARIA_TEXT, AVE_MARIA_LATIN_TEXT, HAIL_MARY_EN_TEXT, GLORIA_LATIN_TEXT, GLORY_BE_EN_TEXT,
-  PADRE_NUESTRO_TEXT, PATER_NOSTER_TEXT,
+  PADRE_NUESTRO_TEXT, PATER_NOSTER_TEXT, HAIL_HOLY_QUEEN_EN_PARAGRAPHS,
 } from '../../data/intencionesDelPapa'
 import divinaMisericordiaJpg from '../../assets/DivinaMisericordia.jpg'
 import divinaMisericordiaHuertoJpg from '../../assets/divinamicericordia-huerto.jpg'
@@ -433,7 +433,7 @@ export default function MobileStandalone({
         >
           <p className="text-center whitespace-pre-line [font-size:var(--rv-prayer-size)]">
             {idioma === 'en'
-              ? `Hail, Holy Queen, Mother of Mercy,\nour life, our sweetness, and our hope.\n\nHail, Holy Queen.\n\nTo thee do we cry, poor banished children of Eve;\nto thee do we send up our sighs,\nmourning and weeping in this valley of tears.\n\nTurn then, most gracious Advocate,\nthine eyes of mercy toward us;\nand after this our exile,\nshow unto us the blessed fruit of thy womb, Jesus.\n\nO clement, O loving, O sweet Virgin Mary.\n\nPray for us, O holy Mother of God,\nthat we may be made worthy\nof the promises of Christ.\n\nAmen.`
+              ? HAIL_HOLY_QUEEN_EN_PARAGRAPHS.join('\n\n')
               : `Dios te salve, Reina y Madre de misericordia,\nvida, dulzura y esperanza nuestra.\n\nDios te salve.\n\nA Ti clamamos los desterrados hijos de Eva,\na Ti suspiramos, gimiendo y llorando en este valle de lágrimas.\n\nEa, pues, Señora Abogada Nuestra,\nvuelve a nosotros tus ojos misericordiosos,\ny después de este destierro, muéstranos a Jesús,\nfruto bendito de tu vientre.\n\nOh, clemente, oh piadosa, oh dulce Virgen María.\n\nRuega por nosotros, Santa Madre de Dios,\npara que seamos dignos de alcanzar las promesas de Nuestro Señor Jesucristo.\n\nAmén`}
           </p>
         </PrayerCard>

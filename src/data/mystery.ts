@@ -34,6 +34,13 @@ export const MYSTERIES: Record<MysteryId, Mystery> = {
   },
 }
 
+export const MYSTERY_LABELS_EN: Record<MysteryId, string> = {
+  gozosos: 'Joyful Mysteries',
+  dolorosos: 'Sorrowful Mysteries',
+  gloriosos: 'Glorious Mysteries',
+  luminosos: 'Luminous Mysteries',
+}
+
 export const MYSTERY_NAMES: Record<MysteryId, { es: string[]; en: string[] }> = {
   gozosos: {
     es: ['La Anunciación', 'La Visitación', 'El Nacimiento de Jesús', 'La Presentación en el Templo', 'El Niño Jesús Perdido y Hallado'],
