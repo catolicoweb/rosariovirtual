@@ -2,8 +2,10 @@ import type { Step } from '../../data/prayerSteps'
 import { PADRE_NUESTRO, AVE_MARIA, GLORIA, ORACION_FATIMA } from '../../data/prayerSteps'
 import { MYSTERY_NAMES } from '../../data/mystery'
 import { SIGN_OF_CROSS_EN_PARAGRAPHS } from '../../data/intencionesDelPapa'
-import { v2SegmentOf, v2RemainingMin, v2MysteryHeading } from '../../v2shared'
+import { v2SegmentOf, v2RemainingMin, v2MysteryHeading, v2SequencePrayer } from '../../v2shared'
 import { RosaryProgress, type BeadState } from '../RosaryProgress'
+import type { PrayerFold } from '../../hooks/useCollapsedPrayers'
+import PrayerSection from './PrayerSection'
 
 // Maps the v2 progress onto the ornate 55-bead rosary graphic (5 decades ×
 // [1 Our Father + 10 Hail Marys]). The Our Father is content in v2, so its bead
@@ -59,6 +61,7 @@ type Props = {
   ofrecerLetanias: boolean
   ofrecerPapa: boolean
   singleDecade: boolean
+  prayerFold: PrayerFold
   prayerText: (id: string | undefined, text: string | undefined) => string
   onAdvance: () => void
   onBack: () => void
@@ -165,8 +168,10 @@ export default function RosaryV2Desktop(props: Props) {
             ) : null}
             {props.papaOpen ? (
               <div className="mt-4 rounded-2xl border border-[var(--rv-border)] bg-white/60 p-5 text-left">
-                {[[t('Padre nuestro', 'Our Father'), props.prayerText('padre-nuestro', PADRE_NUESTRO)], [t('Ave María', 'Hail Mary'), props.prayerText('avemaria-1', AVE_MARIA)], [t('Gloria', 'Glory Be'), props.prayerText('gloria', GLORIA)]].map(([name, body]) => (
-                  <div key={name} className="mb-3"><div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{name}</div><p className="mt-1 whitespace-pre-line text-[17px] leading-relaxed">{body}</p></div>
+                {[['padre-nuestro', t('Padre nuestro', 'Our Father'), props.prayerText('padre-nuestro', PADRE_NUESTRO)], ['avemaria', t('Ave María', 'Hail Mary'), props.prayerText('avemaria-1', AVE_MARIA)], ['gloria', t('Gloria', 'Glory Be'), props.prayerText('gloria', GLORIA)]].map(([id, name, body]) => (
+                  <PrayerSection key={id} id={id} title={name} fold={props.prayerFold} className="mb-3">
+                    <p className="whitespace-pre-line text-[17px] leading-relaxed">{body}</p>
+                  </PrayerSection>
                 ))}
                 <button type="button" onClick={props.onClosePapa} className="rounded-xl border border-[var(--rv-border)] px-5 py-2 text-[16px]">{t('Listo', 'Done')}</button>
               </div>
@@ -179,35 +184,47 @@ export default function RosaryV2Desktop(props: Props) {
     )
   } else if (segment === 0) {
     center = (
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto w-full max-w-2xl">
         {step?.kind === 'text' && step.id === 'inicio' ? (
           <div className="flex flex-col gap-5 text-[20px]">
-            <div><div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{t('Señal de la Cruz', 'Sign of the Cross')}</div><p className="mt-1 leading-relaxed">{step.paragraphs[0]} {step.paragraphs[1]}</p></div>
-            <div><div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{t('Invocación', 'Invocation')}</div><p className="mt-1 whitespace-pre-line leading-relaxed">{step.paragraphs[2]}</p></div>
-            <div><div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{t('Gloria', 'Glory Be')}</div><p className="mt-1 whitespace-pre-line leading-relaxed">{step.paragraphs[3]}</p></div>
+            <PrayerSection id="senal-de-la-cruz" title={t('Señal de la Cruz', 'Sign of the Cross')} fold={props.prayerFold}>
+              <p className="leading-relaxed">{step.paragraphs[0]} {step.paragraphs[1]}</p>
+            </PrayerSection>
+            <PrayerSection id="invocacion" title={t('Invocación', 'Invocation')} fold={props.prayerFold}>
+              <p className="whitespace-pre-line leading-relaxed">{step.paragraphs[2]}</p>
+            </PrayerSection>
+            <PrayerSection id="gloria" title={t('Gloria', 'Glory Be')} fold={props.prayerFold}>
+              <p className="whitespace-pre-line leading-relaxed">{step.paragraphs[3]}</p>
+            </PrayerSection>
           </div>
         ) : step?.kind === 'text' ? (
-          <div className="flex flex-col gap-3 text-[20px]">
-            {step.title ? <h2 className="text-[28px] font-medium">{step.title}</h2> : null}
-            {step.paragraphs.map((p, i) => <p key={i} className="whitespace-pre-line leading-relaxed">{p}</p>)}
-          </div>
+          <PrayerSection id={step.id} title={step.title ?? ''} fold={props.prayerFold}>
+            <div className="flex flex-col gap-3 text-[20px]">
+              {step.paragraphs.map((p, i) => <p key={i} className="whitespace-pre-line leading-relaxed">{p}</p>)}
+            </div>
+          </PrayerSection>
         ) : step?.kind === 'sequence' ? (
           <div className="flex flex-col gap-3 text-[20px]">
             <div className="text-[24px] font-medium">{step.sequence.title}</div>
             {step.sequence.intro ? <div className="text-[16px] text-[var(--rv-ink-muted)]">{step.sequence.intro}</div> : null}
-            <p className="whitespace-pre-line leading-relaxed">{props.prayerText(step.sequence.items[sequenceIndex]?.id, step.sequence.items[sequenceIndex]?.text)}</p>
+            <PrayerSection {...v2SequencePrayer(idioma, step.sequence.items[sequenceIndex]?.id)} fold={props.prayerFold} className="mt-2">
+              <p className="whitespace-pre-line leading-relaxed">{props.prayerText(step.sequence.items[sequenceIndex]?.id, step.sequence.items[sequenceIndex]?.text)}</p>
+            </PrayerSection>
           </div>
         ) : null}
       </div>
     )
   } else if (segment === 6) {
     center = (
-      <div className="mx-auto max-w-2xl text-center">
-        <div className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[#8a6d2f]">{t('Para terminar', 'To finish')}</div>
-        <h2 className="mt-2 text-[32px] font-medium">{t('La Salve', 'Hail Holy Queen')}</h2>
-        <div className="mt-4 flex flex-col gap-3 text-left text-[20px]">
-          {(step?.kind === 'text' ? step.paragraphs : []).map((p, i) => <p key={i} className="whitespace-pre-line leading-relaxed">{p}</p>)}
-          <p className="mt-2 leading-relaxed">{t('En el nombre del Padre, del Hijo y del Espíritu Santo. Amén.', SIGN_OF_CROSS_EN_PARAGRAPHS[1])}</p>
+      <div className="mx-auto w-full max-w-2xl">
+        <p className="text-center text-[20px] text-[var(--rv-ink-muted)]">{t('Para terminar', 'To finish')}</p>
+        <div className="mt-3 rounded-2xl border border-[var(--rv-border)] bg-white/55 p-5">
+          <PrayerSection id="salve" title={t('La Salve', 'Hail Holy Queen')} fold={props.prayerFold}>
+            <div className="flex flex-col gap-3 text-[20px]">
+              {(step?.kind === 'text' ? step.paragraphs : []).map((p, i) => <p key={i} className="whitespace-pre-line leading-relaxed">{p}</p>)}
+              <p className="mt-2 leading-relaxed">{t('En el nombre del Padre, del Hijo y del Espíritu Santo. Amén.', SIGN_OF_CROSS_EN_PARAGRAPHS[1])}</p>
+            </div>
+          </PrayerSection>
         </div>
       </div>
     )
@@ -218,30 +235,31 @@ export default function RosaryV2Desktop(props: Props) {
     const atGloria = seqIdx >= 11
     const title = MYSTERY_NAMES[mysteryId as keyof typeof MYSTERY_NAMES]?.[idioma][misterioNum - 1] ?? ''
     center = (
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto w-full max-w-2xl">
         <p className="text-[15px] font-semibold uppercase tracking-[0.12em] text-[#8a6d2f]">{v2MysteryHeading(idioma, mysteryId, misterioNum)}</p>
         <h2 className="mt-1 text-[32px] font-medium leading-tight">{title}</h2>
         {props.cita ? <p className="mt-1 text-[18px] text-[#9a3b2f]">{props.cita}</p> : null}
         {props.meditation && props.showMeditaciones && !atPadre && !atGloria ? <p className="mt-3 text-[18px] italic leading-relaxed text-[var(--rv-ink-muted)]">{props.meditation}</p> : null}
         <div className="mt-5 rounded-2xl border border-[var(--rv-border)] bg-white/55 p-5">
           {atPadre ? (
-            <>
-              <div className="text-[19px] font-medium">{t('Padre nuestro', 'Our Father')}</div>
-              <p className="mt-1 whitespace-pre-line text-[20px] leading-relaxed">{props.prayerText('padre-nuestro', PADRE_NUESTRO)}</p>
-            </>
+            <PrayerSection id="padre-nuestro" title={t('Padre nuestro', 'Our Father')} fold={props.prayerFold}>
+              <p className="whitespace-pre-line text-[20px] leading-relaxed">{props.prayerText('padre-nuestro', PADRE_NUESTRO)}</p>
+            </PrayerSection>
           ) : atGloria ? (
             <>
-              <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{t('Gloria', 'Glory Be')}</div>
-              <p className="mt-1 whitespace-pre-line text-[20px] leading-relaxed">{props.prayerText('gloria', GLORIA)}</p>
+              <PrayerSection id="gloria" title={t('Gloria', 'Glory Be')} fold={props.prayerFold}>
+                <p className="whitespace-pre-line text-[20px] leading-relaxed">{props.prayerText('gloria', GLORIA)}</p>
+              </PrayerSection>
               {props.fatimaJaculatoria ? (
-                <><div className="mt-4 text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{t('Oración de Fátima', 'Fatima Prayer')}</div><p className="mt-1 whitespace-pre-line text-[20px] leading-relaxed">{props.prayerText('fatima', ORACION_FATIMA)}</p></>
+                <PrayerSection id="fatima" title={t('Oración de Fátima', 'Fatima Prayer')} fold={props.prayerFold} className="mt-4">
+                  <p className="whitespace-pre-line text-[20px] leading-relaxed">{props.prayerText('fatima', ORACION_FATIMA)}</p>
+                </PrayerSection>
               ) : null}
             </>
           ) : (
-            <>
-              <div className="text-[19px] font-medium">{t('Ave María', 'Hail Mary')}</div>
-              <p className="mt-1 whitespace-pre-line text-[20px] leading-relaxed">{props.prayerText('avemaria-1', AVE_MARIA)}</p>
-            </>
+            <PrayerSection id="avemaria" title={t('Ave María', 'Hail Mary')} fold={props.prayerFold}>
+              <p className="whitespace-pre-line text-[20px] leading-relaxed">{props.prayerText('avemaria-1', AVE_MARIA)}</p>
+            </PrayerSection>
           )}
         </div>
       </div>

@@ -57,6 +57,7 @@ import { buildStepsV2, buildStepsSingleDecade, translateStepsEn } from './data/p
 import { type Screen, v2DeepLinkScreen } from './screen'
 import GlobalMenu from './components/GlobalMenu'
 import { useRosaryAnalytics } from './hooks/useRosaryAnalytics'
+import { useCollapsedPrayers } from './hooks/useCollapsedPrayers'
 import { V2_WEEKDAYS, v2SegmentOf } from './v2shared'
 import RosaryV2Desktop from './components/v2/RosaryV2Desktop'
 import RosaryV2Mobile from './components/v2/RosaryV2Mobile'
@@ -149,6 +150,7 @@ export default function App() {
   }, [showMeditaciones])
 
   const [v2PapaOpen, setV2PapaOpen] = useState(false)
+  const prayerFold = useCollapsedPrayers()
 
   const [idioma, setIdioma] = useState<'es' | 'en'>(() => {
     if (typeof window === 'undefined') return 'es'
@@ -753,6 +755,7 @@ export default function App() {
           ofrecerLetanias={ofrecerLetanias}
           ofrecerPapa={ofrecerPapa}
           singleDecade={singleDecade}
+          prayerFold={prayerFold}
           prayerText={prayerText}
           onAdvance={advance}
           onBack={back}
@@ -783,6 +786,7 @@ export default function App() {
         v2PapaOpen={v2PapaOpen}
         setV2PapaOpen={setV2PapaOpen}
         rosaryStartTimeRef={rosaryStartTimeRef}
+        prayerFold={prayerFold}
         prayerText={prayerText}
         v2DecadeImage={v2DecadeImage}
         isFadingOut={isFadingOut}

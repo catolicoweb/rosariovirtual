@@ -273,7 +273,7 @@ export default function MobileStandalone({
                   onClick={(e) => { e.stopPropagation(); setShowPrayerExpanded((v) => !v) }}
                 >
                   <div className="flex w-full items-center justify-between text-left cursor-pointer">
-                    <span className="[font-size:var(--rv-prayer-size)] font-bold text-[rgba(26,26,26,0.78)]">Avemaría</span>
+                    <span className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Avemaría</span>
                     <span className={'text-[rgba(26,26,26,0.38)] transition-transform duration-200 ' + (showPrayerExpanded ? 'rotate-180' : '')} aria-hidden="true">
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
                     </span>
@@ -348,7 +348,7 @@ export default function MobileStandalone({
           if (prayerInDolor === 1) {
             return (
               <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
-                <p className="text-center text-[1.02rem] font-semibold text-[var(--rv-rubric)]">{`Oración ${dolorOrdinales[dolorIdx]} Dolor`}</p>
+                <p className="text-center text-[18px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{`Oración ${dolorOrdinales[dolorIdx]} Dolor`}</p>
                 <p className="mt-2 whitespace-pre-line [font-size:var(--rv-prayer-size)]">{dolor.oracion}</p>
               </PrayerCard>
             )
@@ -371,7 +371,7 @@ export default function MobileStandalone({
                   onClick={(e) => { e.stopPropagation(); setShowPrayerExpanded((v) => !v) }}
                 >
                   <div className="flex w-full items-center justify-between text-left cursor-pointer">
-                    <span className="[font-size:var(--rv-prayer-size)] font-bold text-[rgba(26,26,26,0.78)]">Avemaría</span>
+                    <span className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Avemaría</span>
                     <span className={'text-[rgba(26,26,26,0.38)] transition-transform duration-200 ' + (showPrayerExpanded ? 'rotate-180' : '')} aria-hidden="true">
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
                     </span>
