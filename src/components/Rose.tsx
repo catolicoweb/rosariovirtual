@@ -1,5 +1,10 @@
 import { ROSE_PATHS } from '../data/rosePaths'
-import { ROSE_COLORS, type RoseColor } from '../roseColors'
+import { roseLayers, type RoseColor } from '../roseColors'
+
+const LAYERS = {
+  large: { red: roseLayers(ROSE_PATHS.large, 'red'), white: roseLayers(ROSE_PATHS.large, 'white') },
+  small: { red: roseLayers(ROSE_PATHS.small, 'red'), white: roseLayers(ROSE_PATHS.small, 'white') },
+}
 
 type RoseProps = {
   size: number
@@ -13,12 +18,11 @@ type RoseProps = {
 }
 
 export default function Rose({ size, color = 'red', variant = 'large', x, y, className }: RoseProps) {
-  const { petals, base } = ROSE_PATHS[variant]
-  const { fill, outline } = ROSE_COLORS[color]
   return (
     <svg x={x} y={y} width={size} height={size} viewBox="0 0 100 100" className={className} aria-hidden="true" data-rose={color}>
-      {outline ? <path d={base} fill={outline} /> : null}
-      <path d={petals} fill={fill} />
+      {LAYERS[variant][color].map((layer, i) => (
+        <path key={i} d={layer.d} fill={layer.fill} opacity={layer.opacity} />
+      ))}
     </svg>
   )
 }

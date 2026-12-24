@@ -160,8 +160,8 @@ function Bead({ p, r, state, rose }: { p: Pt; r: number; state: BeadState; rose?
   if (rose && state === 'active') {
     return (
       <>
-        <circle className="rv-bead-halo" cx={p.x} cy={p.y} r={r * 1.9} fill={ROSE_COLORS.red.fill} />
-        <circle cx={p.x} cy={p.y} r={r} fill="#ffffff" stroke={ROSE_COLORS.red.fill} strokeWidth={2} />
+        <circle className="rv-bead-halo" cx={p.x} cy={p.y} r={r * 1.9} fill={ROSE_COLORS.red.petal} />
+        <circle cx={p.x} cy={p.y} r={r} fill="#ffffff" stroke={ROSE_COLORS.red.petal} strokeWidth={2} />
       </>
     )
   }

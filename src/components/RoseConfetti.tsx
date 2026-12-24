@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { PETAL_PATH, ROSE_PATHS } from '../data/rosePaths'
-import { ROSE_COLORS, type RoseColor } from '../roseColors'
+import { ROSE_COLORS, roseLayers, type RoseColor } from '../roseColors'
 
 const DURATION_S = 5.6
 const START_DELAY_MS = 500
@@ -25,21 +25,19 @@ function makeSprite(shape: 'rose' | 'petal', color: RoseColor): HTMLCanvasElemen
   sprite.width = sprite.height = SPRITE_PX
   const ctx = sprite.getContext('2d')
   if (!ctx) return sprite
-  const { fill, outline } = ROSE_COLORS[color]
   ctx.scale(SPRITE_PX / 100, SPRITE_PX / 100)
-  ctx.fillStyle = fill
   if (shape === 'rose') {
-    if (outline) {
-      ctx.fillStyle = outline
-      ctx.fill(new Path2D(ROSE_PATHS.small.base))
-      ctx.fillStyle = fill
+    for (const layer of roseLayers(ROSE_PATHS.small, color)) {
+      ctx.globalAlpha = layer.opacity
+      ctx.fillStyle = layer.fill
+      ctx.fill(new Path2D(layer.d))
     }
-    ctx.fill(new Path2D(ROSE_PATHS.small.petals), 'evenodd')
   } else {
     const petal = new Path2D(PETAL_PATH)
+    ctx.fillStyle = ROSE_COLORS[color].petal
     ctx.fill(petal)
-    if (outline) {
-      ctx.strokeStyle = outline
+    if (color === 'white') {
+      ctx.strokeStyle = ROSE_COLORS.white.rim
       ctx.lineWidth = 6
       ctx.stroke(petal)
     }

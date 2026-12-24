@@ -183,9 +183,9 @@ export default function RosaryV2Mobile({
     content = (
       <>
         {headerBand(singleDecade ? t('Una decena', 'One decade') : t('Santo Rosario', 'Holy Rosary'), '')}
-        <div className="mt-10 flex flex-col items-center text-center">
+        <div className="mt-7 flex flex-col items-center text-center">
           <FinalRose label={t('Repetir la lluvia de rosas', 'Replay the shower of roses')} onClick={onRose} />
-          <h1 className="mt-6 text-[34px] font-medium">{singleDecade ? t('Rezaste una decena', 'You prayed one decade') : t('Rezaste el Santo Rosario', 'You prayed the Holy Rosary')}</h1>
+          <h1 className="mt-3 text-[34px] font-medium">{singleDecade ? t('Rezaste una decena', 'You prayed one decade') : t('Rezaste el Santo Rosario', 'You prayed the Holy Rosary')}</h1>
           <p className="mt-2 text-[18px] text-[var(--rv-ink-muted)]">{mysteryLabel} · {elapsed} {elapsed === 1 ? t('minuto', 'minute') : t('minutos', 'minutes')}</p>
         </div>
 

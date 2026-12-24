@@ -149,7 +149,7 @@ export default function RosaryV2Desktop(props: Props) {
     center = (
       <div className="mx-auto flex max-w-xl flex-col items-center text-center">
         <FinalRose label={t('Repetir la lluvia de rosas', 'Replay the shower of roses')} onClick={props.onRose} />
-        <h1 className="mt-6 text-[36px] font-medium">{props.singleDecade ? t('Rezaste una decena', 'You prayed one decade') : t('Rezaste el Santo Rosario', 'You prayed the Holy Rosary')}</h1>
+        <h1 className="mt-3 text-[36px] font-medium">{props.singleDecade ? t('Rezaste una decena', 'You prayed one decade') : t('Rezaste el Santo Rosario', 'You prayed the Holy Rosary')}</h1>
         <p className="mt-2 text-[18px] text-[var(--rv-ink-muted)]">{mysteryLabel} · {props.elapsed} {props.elapsed === 1 ? t('minuto', 'minute') : t('minutos', 'minutes')}</p>
         {!props.singleDecade && (props.ofrecerLetanias || props.ofrecerPapa) ? (
           <div className="mt-8 w-full">
