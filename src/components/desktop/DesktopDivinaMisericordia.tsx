@@ -192,7 +192,7 @@ export default function DesktopDivinaMisericordia({
             <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--rv-ink-muted)]">
               {sectionLabel}
             </p>
-            <h2 className="mb-2 text-[42px] font-medium leading-tight">{title}</h2>
+            <h2 className="mb-2 text-[28px] font-semibold uppercase leading-tight tracking-[0.08em] text-[#8a6d2f]">{title}</h2>
             {note ? (
               <p className="mb-4 text-[15px] font-semibold text-[var(--rv-rubric)]">{note}</p>
             ) : null}

@@ -55,6 +55,7 @@ import HeaderBand from './components/HeaderBand'
 import GlobalMenu, { type MenuTab } from './components/GlobalMenu'
 import { OracionesDesktop, OracionesMobile } from './components/Oraciones'
 import { useRosaryAnalytics } from './hooks/useRosaryAnalytics'
+import { useCollapsedPrayers } from './hooks/useCollapsedPrayers'
 import { V2_WEEKDAYS, v2SegmentOf } from './v2shared'
 import RosaryV2Desktop from './components/v2/RosaryV2Desktop'
 import RosaryV2Mobile from './components/v2/RosaryV2Mobile'
@@ -144,6 +145,7 @@ export default function App() {
   }, [showMeditaciones])
 
   const [v2PapaOpen, setV2PapaOpen] = useState(false)
+  const prayerFold = useCollapsedPrayers()
   const [roseBurst, setRoseBurst] = useState(0)
   const replayRoses = () => setRoseBurst((n) => n + 1)
 
@@ -757,6 +759,7 @@ export default function App() {
           ofrecerLetanias={ofrecerLetanias}
           ofrecerPapa={ofrecerPapa}
           singleDecade={singleDecade}
+          prayerFold={prayerFold}
           prayerText={prayerText}
           onAdvance={advance}
           onBack={back}
@@ -789,6 +792,7 @@ export default function App() {
         v2PapaOpen={v2PapaOpen}
         setV2PapaOpen={setV2PapaOpen}
         rosaryStartTimeRef={rosaryStartTimeRef}
+        prayerFold={prayerFold}
         prayerText={prayerText}
         v2DecadeImage={v2DecadeImage}
         isFadingOut={isFadingOut}

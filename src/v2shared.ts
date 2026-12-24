@@ -41,3 +41,11 @@ export function v2RemainingMin(segment: number, fraction: number): number {
   total -= Math.round(V2_SEGMENT_MIN[segment] * Math.min(Math.max(fraction, 0), 1))
   return Math.max(1, total)
 }
+
+// Fold id and title of a prayer inside an opening sequence ("avemaria-2" → Ave María).
+export function v2SequencePrayer(idioma: 'es' | 'en', itemId: string | undefined): { id: string; title: string } {
+  const en = idioma === 'en'
+  if (itemId === 'padre-nuestro') return { id: 'padre-nuestro', title: en ? 'Our Father' : 'Padre nuestro' }
+  if (itemId === 'gloria') return { id: 'gloria', title: en ? 'Glory Be' : 'Gloria' }
+  return { id: 'avemaria', title: en ? 'Hail Mary' : 'Ave María' }
+}

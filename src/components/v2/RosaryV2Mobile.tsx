@@ -2,10 +2,12 @@ import { motion } from 'framer-motion'
 import { useEffect, useRef, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { getMysteryOfDay, MYSTERY_LABELS_EN, MYSTERY_NAMES, type Mystery } from '../../data/mystery'
 import { PADRE_NUESTRO, AVE_MARIA, GLORIA as GLORIA_V2, ORACION_FATIMA, type Step } from '../../data/prayerSteps'
-import { V2_WEEKDAYS, v2MysteryHeading, v2SegmentOf, v2RemainingMin } from '../../v2shared'
+import { V2_WEEKDAYS, v2MysteryHeading, v2SegmentOf, v2RemainingMin, v2SequencePrayer } from '../../v2shared'
 import { CITAS_BIBLICAS, meditacionAt } from '../../data/meditaciones'
 import { SIGN_OF_CROSS_EN_PARAGRAPHS } from '../../data/intencionesDelPapa'
 import type { Screen } from '../../screen'
+import type { PrayerFold } from '../../hooks/useCollapsedPrayers'
+import PrayerSection from './PrayerSection'
 import FinalRose from '../FinalRose'
 import HeaderBand from '../HeaderBand'
 import Rose from '../Rose'
@@ -23,6 +25,7 @@ type RosaryV2MobileProps = {
   v2PapaOpen: boolean
   setV2PapaOpen: Dispatch<SetStateAction<boolean>>
   rosaryStartTimeRef: { current: number | null }
+  prayerFold: PrayerFold
   prayerText: (itemId: string | undefined, originalText: string | undefined) => string
   v2DecadeImage: (num: number) => string
   isFadingOut: boolean
@@ -57,6 +60,7 @@ export default function RosaryV2Mobile({
   v2PapaOpen,
   setV2PapaOpen,
   rosaryStartTimeRef,
+  prayerFold,
   prayerText,
   v2DecadeImage,
   isFadingOut,
@@ -194,11 +198,10 @@ export default function RosaryV2Mobile({
             ) : null}
             {v2PapaOpen ? (
               <div className="mt-4 rounded-2xl border border-[var(--rv-border)] bg-white/60 p-5">
-                {[[t('Padre nuestro', 'Our Father'), prayerText('padre-nuestro', PADRE_NUESTRO)], [t('Ave María', 'Hail Mary'), prayerText('avemaria-1', AVE_MARIA)], [t('Gloria', 'Glory Be'), prayerText('gloria', GLORIA_V2)]].map(([name, body]) => (
-                  <div key={name} className="mb-4">
-                    <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{name}</div>
-                    <p className="mt-1 whitespace-pre-line text-[17px] leading-relaxed">{body}</p>
-                  </div>
+                {[['padre-nuestro', t('Padre nuestro', 'Our Father'), prayerText('padre-nuestro', PADRE_NUESTRO)], ['avemaria', t('Ave María', 'Hail Mary'), prayerText('avemaria-1', AVE_MARIA)], ['gloria', t('Gloria', 'Glory Be'), prayerText('gloria', GLORIA_V2)]].map(([id, name, body]) => (
+                  <PrayerSection key={id} id={id} title={name} fold={prayerFold} className="mb-4">
+                    <p className="whitespace-pre-line text-[17px] leading-relaxed">{body}</p>
+                  </PrayerSection>
                 ))}
                 <button type="button" onClick={() => setV2PapaOpen(false)} className="mt-1 rounded-xl border border-[var(--rv-border)] px-5 py-2.5 text-[16px]">{t('Listo', 'Done')}</button>
               </div>
@@ -229,33 +232,33 @@ export default function RosaryV2Mobile({
             </div>
             {step.kind === 'text' && step.id === 'inicio' ? (
               <div className="flex flex-col gap-5" style={{ fontSize: 'var(--rv-prayer-size)' }}>
-                <div>
-                  <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{t('Señal de la Cruz', 'Sign of the Cross')}</div>
-                  <p className="mt-1 leading-relaxed">{step.paragraphs[0]} {step.paragraphs[1]}</p>
-                </div>
-                <div>
-                  <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{t('Invocación', 'Invocation')}</div>
-                  <p className="mt-1 whitespace-pre-line leading-relaxed">{step.paragraphs[2]}</p>
-                </div>
-                <div>
-                  <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{t('Gloria', 'Glory Be')}</div>
-                  <p className="mt-1 whitespace-pre-line leading-relaxed">{step.paragraphs[3]}</p>
-                </div>
+                <PrayerSection id="senal-de-la-cruz" title={t('Señal de la Cruz', 'Sign of the Cross')} fold={prayerFold}>
+                  <p className="leading-relaxed">{step.paragraphs[0]} {step.paragraphs[1]}</p>
+                </PrayerSection>
+                <PrayerSection id="invocacion" title={t('Invocación', 'Invocation')} fold={prayerFold}>
+                  <p className="whitespace-pre-line leading-relaxed">{step.paragraphs[2]}</p>
+                </PrayerSection>
+                <PrayerSection id="gloria" title={t('Gloria', 'Glory Be')} fold={prayerFold}>
+                  <p className="whitespace-pre-line leading-relaxed">{step.paragraphs[3]}</p>
+                </PrayerSection>
               </div>
             ) : step.kind === 'text' ? (
-              <div className="flex flex-col gap-3" style={{ fontSize: 'var(--rv-prayer-size)' }}>
-                {step.title ? <h2 className="text-center text-[26px] font-medium">{step.title}</h2> : null}
-                {step.paragraphs.map((p, i) => <p key={i} className="whitespace-pre-line leading-relaxed">{p}</p>)}
-              </div>
+              <PrayerSection id={step.id} title={step.title ?? ''} fold={prayerFold}>
+                <div className="flex flex-col gap-3" style={{ fontSize: 'var(--rv-prayer-size)' }}>
+                  {step.paragraphs.map((p, i) => <p key={i} className="whitespace-pre-line leading-relaxed">{p}</p>)}
+                </div>
+              </PrayerSection>
             ) : (
               <div className="flex flex-col gap-3" style={{ fontSize: 'var(--rv-prayer-size)' }}>
                 <div className="text-center">
                   <div className="text-[22px] font-medium">{step.sequence.title}</div>
                   {step.sequence.intro ? <div className="mt-1 text-[16px] text-[var(--rv-ink-muted)]">{step.sequence.intro}</div> : null}
                 </div>
-                <p className="whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>
-                  {prayerText(step.sequence.items[screen.sequenceIndex]?.id, step.sequence.items[screen.sequenceIndex]?.text)}
-                </p>
+                <PrayerSection {...v2SequencePrayer(idioma, step.sequence.items[screen.sequenceIndex]?.id)} fold={prayerFold} className="mt-2">
+                  <p className="whitespace-pre-line leading-relaxed">
+                    {prayerText(step.sequence.items[screen.sequenceIndex]?.id, step.sequence.items[screen.sequenceIndex]?.text)}
+                  </p>
+                </PrayerSection>
               </div>
             )}
           </div>
@@ -270,15 +273,16 @@ export default function RosaryV2Mobile({
       content = (
         <>
           {headerBand(t('Cierre', 'Closing'), t('Falta 1 min', '1 min left'))}
-          <div className="mt-5 rounded-3xl border border-[var(--rv-border)] bg-white/55 p-6">
-            <div className="text-center text-[13px] font-semibold uppercase tracking-[0.12em] text-[#8a6d2f]">{t('Para terminar', 'To finish')}</div>
-            <h2 className="mt-2 text-center text-[30px] font-medium">{t('La Salve', 'Hail Holy Queen')}</h2>
-            <div className="mt-4 flex flex-col gap-3" style={{ fontSize: 'var(--rv-prayer-size)' }}>
-              {(step.kind === 'text' ? step.paragraphs : []).map((p, i) => (
-                <p key={i} className="whitespace-pre-line leading-relaxed">{p}</p>
-              ))}
-              <p className="mt-2 leading-relaxed">{t('En el nombre del Padre, del Hijo y del Espíritu Santo. Amén.', SIGN_OF_CROSS_EN_PARAGRAPHS[1])}</p>
-            </div>
+          <p className="mt-5 text-center text-[20px] text-[var(--rv-ink-muted)]">{t('Para terminar', 'To finish')}</p>
+          <div className="mt-3 rounded-3xl border border-[var(--rv-border)] bg-white/55 p-6">
+            <PrayerSection id="salve" title={t('La Salve', 'Hail Holy Queen')} fold={prayerFold}>
+              <div className="flex flex-col gap-3" style={{ fontSize: 'var(--rv-prayer-size)' }}>
+                {(step.kind === 'text' ? step.paragraphs : []).map((p, i) => (
+                  <p key={i} className="whitespace-pre-line leading-relaxed">{p}</p>
+                ))}
+                <p className="mt-2 leading-relaxed">{t('En el nombre del Padre, del Hijo y del Espíritu Santo. Amén.', SIGN_OF_CROSS_EN_PARAGRAPHS[1])}</p>
+              </div>
+            </PrayerSection>
           </div>
         </>
       )
@@ -309,26 +313,24 @@ export default function RosaryV2Mobile({
 
           <div className="mt-5 rounded-2xl border border-[var(--rv-border)] bg-white/55 p-5">
             {atPadre ? (
-              <>
-                <div className="text-[19px] font-medium">{t('Padre nuestro', 'Our Father')}</div>
-                <p className="mt-1 whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('padre-nuestro', PADRE_NUESTRO)}</p>
-              </>
+              <PrayerSection id="padre-nuestro" title={t('Padre nuestro', 'Our Father')} fold={prayerFold}>
+                <p className="whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('padre-nuestro', PADRE_NUESTRO)}</p>
+              </PrayerSection>
             ) : atGloria ? (
               <>
-                <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{t('Gloria', 'Glory Be')}</div>
-                <p className="mt-1 whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('gloria', GLORIA_V2)}</p>
+                <PrayerSection id="gloria" title={t('Gloria', 'Glory Be')} fold={prayerFold}>
+                  <p className="whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('gloria', GLORIA_V2)}</p>
+                </PrayerSection>
                 {fatimaJaculatoria ? (
-                  <>
-                    <div className="mt-4 text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{t('Oración de Fátima', 'Fatima Prayer')}</div>
-                    <p className="mt-1 whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('fatima', ORACION_FATIMA)}</p>
-                  </>
+                  <PrayerSection id="fatima" title={t('Oración de Fátima', 'Fatima Prayer')} fold={prayerFold} className="mt-4">
+                    <p className="whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('fatima', ORACION_FATIMA)}</p>
+                  </PrayerSection>
                 ) : null}
               </>
             ) : (
-              <>
-                <div className="text-[19px] font-medium">{t('Ave María', 'Hail Mary')}</div>
-                <p className="mt-1 whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('avemaria-1', AVE_MARIA)}</p>
-              </>
+              <PrayerSection id="avemaria" title={t('Ave María', 'Hail Mary')} fold={prayerFold}>
+                <p className="whitespace-pre-line leading-relaxed" style={{ fontSize: 'var(--rv-prayer-size)' }}>{prayerText('avemaria-1', AVE_MARIA)}</p>
+              </PrayerSection>
             )}
           </div>
         </>

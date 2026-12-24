@@ -24,7 +24,7 @@ export default function PrayerCard({ title, subtitle, mark, children, onAdvance 
       <div className="flex flex-col gap-4">
         {mark ? <div className="flex justify-center">{mark}</div> : null}
         {title ? (
-          <h2 className="text-center text-2xl font-medium tracking-wide">
+          <h2 className="px-6 text-center text-[18px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">
             {title}
           </h2>
         ) : null}
