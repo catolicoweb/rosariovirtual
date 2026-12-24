@@ -1,4 +1,6 @@
 import { useEffect, useMemo } from 'react'
+import Rose from './Rose'
+import { ROSE_COLORS, type RoseColor } from '../roseColors'
 
 export type BeadState = 'done' | 'active' | 'todo'
 
@@ -144,7 +146,25 @@ function buildGeometry(wobble: number) {
   return { d, pendD, loopBeads, medal, ave, pnPend, crossCenter, crossAngle, top, viewBox }
 }
 
-function Bead({ p, r, state }: { p: Pt; r: number; state: BeadState }) {
+// `rose`: la cuenta rezada se dibuja como una rosa de ese color. La rosa es más
+// grande que la cuenta lisa para que se distingan los pétalos.
+function Bead({ p, r, state, rose }: { p: Pt; r: number; state: BeadState; rose?: RoseColor }) {
+  if (rose && state === 'done') {
+    const size = r * (r >= 7 ? 3.5 : 3.7)
+    return (
+      <g className="rv-rose-bloom">
+        <Rose x={p.x - size / 2} y={p.y - size / 2} size={size} variant="small" color={rose} />
+      </g>
+    )
+  }
+  if (rose && state === 'active') {
+    return (
+      <>
+        <circle className="rv-bead-halo" cx={p.x} cy={p.y} r={r * 1.9} fill={ROSE_COLORS.red.fill} />
+        <circle cx={p.x} cy={p.y} r={r} fill="#ffffff" stroke={ROSE_COLORS.red.fill} strokeWidth={2} />
+      </>
+    )
+  }
   return (
     <>
       {state === 'active' ? (
@@ -174,6 +194,7 @@ export function RosaryProgress({
   largeBeadStep = 11,
   showOurFather = true,
   showMedal = true,
+  roses = false,
   onAdvance,
   onBack,
 }: {
@@ -187,6 +208,7 @@ export function RosaryProgress({
   largeBeadStep?: number
   showOurFather?: boolean
   showMedal?: boolean
+  roses?: boolean // cuentas rezadas como rosas: Ave Marías rojas, Padrenuestros blancos
   onAdvance?: () => void
   onBack?: () => void
 }) {
@@ -212,6 +234,8 @@ export function RosaryProgress({
     return () => window.removeEventListener('keydown', handler)
   }, [onAdvance, onBack])
 
+  const hailMaryRose = roses ? 'red' : undefined
+  const ourFatherRose = roses ? 'white' : undefined
   const crossFill = cross === 'todo' ? EMPTY_FILL : GOLD
   const crossStroke = cross === 'todo' ? OUTLINE : GOLD
 
@@ -234,15 +258,15 @@ export function RosaryProgress({
 
         {/* Loop beads */}
         {g.loopBeads.map((p, i) => (
-          <Bead key={i} p={p} r={i % largeBeadStep === 0 ? 8 : 5.5} state={loop[i] ?? 'todo'} />
+          <Bead key={i} p={p} r={i % largeBeadStep === 0 ? 8 : 5.5} state={loop[i] ?? 'todo'} rose={i % largeBeadStep === 0 ? ourFatherRose : hailMaryRose} />
         ))}
 
         {/* Pendant beads */}
-        {showMedal ? <Bead p={g.medal} r={7} state={medal} /> : null}
-        <Bead p={g.ave[0]} r={5} state={tail[0] ?? 'todo'} />
-        <Bead p={g.ave[1]} r={5} state={tail[1] ?? 'todo'} />
-        <Bead p={g.ave[2]} r={5} state={tail[2] ?? 'todo'} />
-        {showOurFather ? <Bead p={g.pnPend} r={8} state={tail[3] ?? 'todo'} /> : null}
+        {showMedal ? <Bead p={g.medal} r={7} state={medal} rose={hailMaryRose} /> : null}
+        <Bead p={g.ave[0]} r={5} state={tail[0] ?? 'todo'} rose={hailMaryRose} />
+        <Bead p={g.ave[1]} r={5} state={tail[1] ?? 'todo'} rose={hailMaryRose} />
+        <Bead p={g.ave[2]} r={5} state={tail[2] ?? 'todo'} rose={hailMaryRose} />
+        {showOurFather ? <Bead p={g.pnPend} r={8} state={tail[3] ?? 'todo'} rose={ourFatherRose} /> : null}
 
         {/* Cross — two rounded rects, rotated to follow the pendant tangent */}
         <g transform={`translate(${g.crossCenter.x} ${g.crossCenter.y}) rotate(${g.crossAngle})`}>
