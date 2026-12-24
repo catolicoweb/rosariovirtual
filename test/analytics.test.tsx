@@ -197,13 +197,64 @@ describe('Coronilla de la Divina Misericordia', () => {
 describe('litany_start', () => {
   it('7. letanías desde el menú → litany_start litany_source "menu"', () => {
     renderApp()
-    clickButton(/^Menú$/)            // abrir menú desde el splash
-    clickButton(/^Oraciones$/)       // abrir acordeón de oraciones
+    clickButton(/^Menú$/)            // abrir menú desde el splash, en la pestaña Rezar
     clickButton(/^Letanías a la Virgen$/)
 
     const litany = named('litany_start')
     expect(litany).toHaveLength(1)
     expect(litany[0].params.litany_source).toBe('menu')
+  })
+})
+
+describe('Página de oraciones', () => {
+  it('home → Otras oraciones → Coronilla: un solo rosary_start, recién al elegir el rezo', () => {
+    renderApp()
+    clickButton(/Otras oraciones/)
+    expect(window.location.pathname).toBe('/oraciones')
+    expect(calls).toHaveLength(0)
+
+    clickButton(/Coronilla/)
+    expect(window.location.pathname).toBe('/divinamisericordia')
+    expect(named('rosary_start').map((c) => c.params.rosary_type)).toEqual(['coronilla'])
+  })
+
+  it('las letanías desde la lista mandan litany_source "oraciones"', () => {
+    renderApp('/oraciones')
+    clickButton(/Letanías/)
+    expect(named('litany_start').map((c) => c.params.litany_source)).toEqual(['oraciones'])
+  })
+
+  it('se puede entrar directo, volver al inicio y volver con el botón del navegador', () => {
+    renderApp('/oraciones')
+    clickButton(/Volver al inicio/)
+    expect(window.location.pathname).toBe('/')
+    expect(screen.getAllByText('Iniciar Rosario').length).toBeGreaterThan(0)
+
+    window.history.replaceState(null, '', '/oraciones')
+    act(() => { window.dispatchEvent(new PopStateEvent('popstate')) })
+    expect(screen.getAllByRole('heading', { name: 'Otras oraciones' }).length).toBeGreaterThan(0)
+  })
+})
+
+describe('Menú con pestañas', () => {
+  it('desde la home abre en Rezar y durante una oración abre en Ajustes', () => {
+    renderApp()
+    clickButton(/^Menú$/)
+    expect(screen.queryByRole('switch', { name: 'Meditaciones' })).toBeNull()
+    clickButton(/^Coronilla/)
+
+    clickButton(/^Menú$/)
+    const sw = screen.getByRole('switch', { name: 'Meditaciones' })
+    expect(sw.getAttribute('aria-checked')).toBe('true')
+    act(() => { fireEvent.click(sw) })
+    expect(localStorage.getItem('rv_show_meditaciones')).toBe('0')
+  })
+
+  it('elegir un misterio lo pone en la home', () => {
+    renderApp()
+    clickButton(/^Menú$/)
+    clickButton(/^Dolorosos/)
+    expect(screen.getAllByText('Martes y Viernes').length).toBeGreaterThan(0)
   })
 })
 
@@ -488,9 +539,9 @@ describe('Rosario en inglés', () => {
       renderApp('/?flow=v2&screen=ajustes') // con el menú de ajustes abierto
       const check = () => {
         const labels = [...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label'))
-        const seen = [...labels.filter((l) => l !== 'Español' && l !== 'Rosario'), ...document.querySelectorAll('body *')]
+        const seen = [...labels.filter((l) => l !== 'Rosario'), ...document.querySelectorAll('body *')]
           .map((x) => (typeof x === 'string' ? x : [...((x as Element)?.childNodes ?? [])].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('')))
-          .filter((x) => x && spanish.test(x.replace(/F[áa]tima/g, '')))
+          .filter((x) => x && x !== 'Español' && spanish.test(x.replace(/F[áa]tima/g, '')))
         if (idioma === 'en') expect(seen).toEqual([])
         else expect(seen.length).toBeGreaterThan(0)
       }

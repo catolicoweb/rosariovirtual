@@ -1,62 +1,67 @@
-import PrayerCard from './PrayerCard'
-
-type MysteryId = 'gozosos' | 'dolorosos' | 'gloriosos' | 'luminosos'
+import type { MysteryId } from '../data/mystery'
+import OtrasOracionesCard from './OtrasOracionesCard'
 
 type Props = {
+  mysteryId: MysteryId
   mysteryLabel: string
   mysteryDays: string
   coverImg: string
   onStart: () => void
   onStartSingleDecade: () => void
-  onSelectMystery: (id: MysteryId) => void
-  onStandalonePrayer: (prayerId: 'letanias' | 'salve' | 'divina-misericordia' | 'siete-dolores') => void
+  onOpenOraciones: () => void
   isManuallySelected: boolean
-  showMeditaciones: boolean
-  onToggleMeditaciones: () => void
   idioma: 'es' | 'en'
-  onSetIdioma: (id: 'es' | 'en') => void
-  latinPrayers: boolean
-  onToggleLatinPrayers: () => void
 }
 
-export default function Splash({ mysteryLabel, mysteryDays, coverImg, onStart, onStartSingleDecade, isManuallySelected, idioma }: Props) {
+// La portada es vertical y acá se ve apaisada: qué franja mostrar de cada una.
+const COVER_POSITION: Record<MysteryId, string> = {
+  gozosos: '50% 50%',
+  dolorosos: '50% 18%',
+  gloriosos: '50% 10%',
+  luminosos: '50% 24%',
+}
+
+export default function Splash({ mysteryId, mysteryLabel, mysteryDays, coverImg, onStart, onStartSingleDecade, onOpenOraciones, isManuallySelected, idioma }: Props) {
   return (
-    <div className="flex flex-col gap-6">
-      <div className="text-center pt-5">
-        <div className="text-4xl font-medium tracking-wide">{idioma === 'en' ? 'The Holy Rosary' : 'Rosario Meditado'}</div>
-        <div className="mt-2 text-lg text-[var(--rv-ink-muted)]">
+    <div className="flex flex-col gap-[18px] md:hidden">
+      <div className="pt-2 text-center">
+        <h1 className="text-4xl font-medium tracking-wide">{idioma === 'en' ? 'The Holy Rosary' : 'Rosario Meditado'}</h1>
+        <div className="mt-1.5 text-lg text-[var(--rv-ink-muted)]">
           {!isManuallySelected && <div>{idioma === 'en' ? 'Today we meditate:' : 'Hoy meditamos:'}</div>}
-          <div className="font-medium text-[25px] text-[#b2985f]">{mysteryLabel}</div>
-          {isManuallySelected && <div className="text-[var(--rv-ink-muted)]">{mysteryDays}</div>}
+          <div className="text-[25px] font-medium leading-8 text-[#b2985f]">{mysteryLabel}</div>
+          {isManuallySelected && <div>{mysteryDays}</div>}
         </div>
       </div>
 
-      <PrayerCard>
+      <div className="rounded-2xl border border-[var(--rv-border)] bg-white/60 p-4 shadow-sm">
         <img
           src={coverImg}
           alt={mysteryLabel}
-          className="w-full rounded-xl border border-[var(--rv-border)] bg-white/40 aspect-[3/4] object-cover object-center"
+          className="aspect-[4/3] w-full rounded-xl border border-[var(--rv-border)] object-cover"
+          style={{ objectPosition: COVER_POSITION[mysteryId] }}
           draggable={false}
         />
-      </PrayerCard>
+      </div>
 
       <div className="flex flex-col gap-3">
         <button
           type="button"
           data-testid="prayer-advance"
           onClick={onStart}
-          className="w-full rounded-2xl bg-[#7A5C22] px-6 py-4 text-[18px] font-semibold text-white hover:bg-[#6a5020]"
+          className="w-full rounded-2xl bg-[#7A5C22] px-6 py-3.5 text-[18px] font-semibold text-white hover:bg-[#6a5020]"
         >
           {idioma === 'en' ? 'Start Rosary' : 'Iniciar Rosario'}
         </button>
         <button
           type="button"
           onClick={onStartSingleDecade}
-          className="w-full rounded-2xl border border-[#7A5C22] px-6 py-4 text-[18px] font-semibold text-[#7A5C22] hover:bg-[rgba(122,92,34,0.06)]"
+          className="w-full rounded-2xl border border-[#7A5C22] px-6 py-3.5 text-[18px] font-semibold text-[#7A5C22] hover:bg-[rgba(122,92,34,0.06)]"
         >
           {idioma === 'en' ? 'Pray 1 decade (4 min)' : 'Rezar 1 decena (4 min)'}
         </button>
       </div>
+
+      <OtrasOracionesCard idioma={idioma} onClick={onOpenOraciones} />
     </div>
   )
 }
