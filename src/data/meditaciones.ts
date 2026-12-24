@@ -1,5 +1,5 @@
 // Meditaciones por misterio (una línea por Ave María), citas bíblicas y el
-// selector meditacionAt. Compartido por la tarjeta v1 y la decena v2.
+// selector meditacionAt. Lo usan App (desktop) y RosaryV2Mobile.
 import {
   GLORIOUS_1_EN_MEDITACIONES, GLORIOUS_2_EN_MEDITACIONES, GLORIOUS_3_EN_MEDITACIONES, GLORIOUS_4_EN_MEDITACIONES, GLORIOUS_5_EN_MEDITACIONES,
   SORROWFUL_1_EN_MEDITACIONES, SORROWFUL_2_EN_MEDITACIONES, SORROWFUL_3_EN_MEDITACIONES, SORROWFUL_4_EN_MEDITACIONES, SORROWFUL_5_EN_MEDITACIONES,
@@ -302,8 +302,8 @@ export const CITAS_BIBLICAS: Record<string, Record<number, string>> = {
   },
 }
 
-// Per-mystery meditation arrays (one line per Hail Mary), used by both the v1
-// card view and the v2 decade screen.
+// Per-mystery meditation arrays (one line per Hail Mary) for the decade
+// screen.
 export const MEDITACIONES_ES: Record<string, Record<number, string[]>> = {
   gloriosos: { 1: PRIMER_MISTERIO_MEDITACIONES, 2: SEGUNDO_MISTERIO_MEDITACIONES, 3: TERCER_MISTERIO_MEDITACIONES, 4: CUARTO_MISTERIO_MEDITACIONES, 5: QUINTO_MISTERIO_MEDITACIONES },
   dolorosos: { 1: DOLOROSO_1_MEDITACIONES, 2: DOLOROSO_2_MEDITACIONES, 3: DOLOROSO_3_MEDITACIONES, 4: DOLOROSO_4_MEDITACIONES, 5: DOLOROSO_5_MEDITACIONES },

@@ -6,15 +6,11 @@ import App from '../src/App'
 // These tests pin the GA4 analytics contract for the prayer flow WITHOUT GA:
 // window.gtag is replaced by a spy and we assert the event sequence + params.
 // Fake timers drive the 60 s abandon debounce without real waiting.
-//
-// The flow is flagged: default v1 (flag off) must behave exactly as before; v2
-// (localStorage 'rv_flow'='v2') is the redesigned flow. The two blocks below
-// assert each flow independently against the same gtag spy.
 // ---------------------------------------------------------------------------
 
 type GtagCall = { name: string; params: Record<string, unknown> }
 
-const FLOW_VERSION = 'v1'
+const FLOW_VERSION = 'v2'
 
 let calls: GtagCall[]
 
@@ -34,21 +30,9 @@ function named(name: string) {
 }
 
 function renderApp(path = '/') {
-  // Con el A/B encendido, una visita sin ?flow= se asigna al azar. Los tests de
-  // v1 fuerzan ?flow=v1 por URL para ser deterministas (el override gana sobre el
-  // A/B); los de v2 ya pasan ?flow=v2 en el path.
-  if (!/[?&]flow=/.test(path)) {
-    path += (path.includes('?') ? '&' : '?') + 'flow=v1'
-  }
   window.history.pushState({}, '', path)
   installGtag()
   return render(<App />)
-}
-
-// Forces the v2 flow via the URL override (the flag is resolved once at mount).
-function renderAppV2(path = '/') {
-  const sep = path.includes('?') ? '&' : '?'
-  return renderApp(`${path}${sep}flow=v2`)
 }
 
 // One tap on the current prayer card, then let the 300 ms fade transition commit.
@@ -100,7 +84,7 @@ afterEach(() => {
 })
 
 describe('Santo Rosario — flujo de inicio y progreso', () => {
-  it('1. rosary_start → progress step_number 0 → progress step_number 1, todos v1/santo_rosario', () => {
+  it('1. rosary_start → progress step_number 0 → progress step_number 1, todos v2/santo_rosario', () => {
     renderApp()
     clickAdvance() // splash → inicio (dispara rosary_start)
     advanceUntil(() => hasProgress(1))
@@ -128,7 +112,7 @@ describe('Santo Rosario — flujo de inicio y progreso', () => {
     expect(named('rosary_progress').filter((c) => c.params.step_number === 0)).toHaveLength(1)
 
     // Retroceder al paso anterior (oraciones iniciales) y volver a avanzar.
-    clickButton(/Anterior/)
+    clickButton(/Atrás/)
     advanceUntil(() => hasProgress(1))
 
     const zeros = named('rosary_progress').filter((c) => c.params.step_number === 0)
@@ -176,9 +160,7 @@ describe('rosary_abandon / rosary_resume', () => {
   it('5. completar el rosario y cerrar la pestaña → ningún rosary_abandon', () => {
     renderApp()
     clickAdvance()
-    advanceUntil(() => named('rosary_reached_closing').length > 0)
-    clickButton(/Saltear y Finalizar/) // → cierre-final, dispara rosary_complete
-
+    advanceUntil(() => named('rosary_complete').length > 0)
     expect(named('rosary_complete')).toHaveLength(1)
 
     act(() => { window.dispatchEvent(new Event('pagehide')) })
@@ -203,20 +185,17 @@ describe('Landings por URL', () => {
   })
 })
 
-describe('litany_start', () => {
-  it('7a. letanías dentro del rosario → litany_start source "rosario"', () => {
-    renderApp()
-    clickAdvance()
-    advanceUntil(() => named('rosary_reached_closing').length > 0)
-    clickButton(/Letan/i) // elegir "Letanías a la Virgen María" en antes-de-finalizar
-
-    const litany = named('litany_start')
-    expect(litany).toHaveLength(1)
-    expect(litany[0].params.litany_source).toBe('rosario')
-    expect(litany[0].params.flow_version).toBe(FLOW_VERSION)
+describe('Coronilla de la Divina Misericordia', () => {
+  it('muestra el Credo completo aunque la apertura del rosario no lo incluya', () => {
+    renderApp('/divinamisericordia')
+    clickAdvance() // señal de la cruz → Credo
+    // Una vez en la vista de celular y otra en la de escritorio.
+    expect(screen.getAllByText(/Creo en Dios, Padre Todopoderoso/)).toHaveLength(2)
   })
+})
 
-  it('7b. letanías desde el menú → litany_start litany_source "menu"', () => {
+describe('litany_start', () => {
+  it('7. letanías desde el menú → litany_start litany_source "menu"', () => {
     renderApp()
     clickButton(/^Menú$/)            // abrir menú desde el splash
     clickButton(/^Oraciones$/)       // abrir acordeón de oraciones
@@ -228,9 +207,9 @@ describe('litany_start', () => {
   })
 })
 
-describe('Flujo v2 (flag encendido)', () => {
+describe('Flujo del rosario', () => {
   it('8. step_number 0 al terminar el paso único de inicio, con flow_version "v2"', () => {
-    renderAppV2()
+    renderApp()
     clickAdvance() // splash → inicio (dispara rosary_start)
     expect(hasProgress(0)).toBe(false) // seguimos en el paso único de inicio
 
@@ -246,7 +225,7 @@ describe('Flujo v2 (flag encendido)', () => {
   })
 
   it('9. rosary_complete al terminar la Salve (antes de la pantalla final) y litany_start "rosario" desde esa pantalla', () => {
-    renderAppV2()
+    renderApp()
     clickAdvance()
     advanceUntil(() => named('rosary_complete').length > 0)
 
@@ -267,7 +246,7 @@ describe('Flujo v2 (flag encendido)', () => {
   })
 
   it('10. terminar sin letanías en la pantalla final → un solo rosary_complete, ningún litany_start', () => {
-    renderAppV2()
+    renderApp()
     clickAdvance()
     advanceUntil(() => named('rosary_complete').length > 0)
     expect(named('rosary_complete')).toHaveLength(1)
@@ -280,7 +259,7 @@ describe('Flujo v2 (flag encendido)', () => {
 
   it('11. tras la Salve hay exactamente un rosary_complete, se toque Terminar o se elijan las letanías', () => {
     // (a) termina con "Terminar"
-    renderAppV2()
+    renderApp()
     clickAdvance()
     advanceUntil(() => named('rosary_complete').length > 0)
     clickButton(/^Terminar$/)
@@ -288,7 +267,7 @@ describe('Flujo v2 (flag encendido)', () => {
 
     // (b) elige las letanías desde la pantalla final
     cleanup()
-    renderAppV2()
+    renderApp()
     clickAdvance()
     advanceUntil(() => named('rosary_complete').length > 0)
     clickButton(/Letanías de la Virgen/)
@@ -296,8 +275,8 @@ describe('Flujo v2 (flag encendido)', () => {
     expect(named('litany_start')).toHaveLength(1)
   })
 
-  it('v2: rosary_reached_closing se dispara una sola vez al llegar a la Salve, con los mismos parámetros que v1', () => {
-    renderAppV2()
+  it('12. rosary_reached_closing se dispara una sola vez al llegar a la Salve', () => {
+    renderApp()
     clickAdvance()
     advanceUntil(() => named('rosary_reached_closing').length > 0)
 
@@ -311,20 +290,11 @@ describe('Flujo v2 (flag encendido)', () => {
     advanceUntil(() => named('rosary_complete').length > 0)
     expect(named('rosary_reached_closing')).toHaveLength(1)
   })
-
-  it('v1: rosary_reached_closing sigue disparándose (en antes-de-finalizar), sin duplicarse', () => {
-    renderApp() // v1
-    clickAdvance()
-    advanceUntil(() => named('rosary_reached_closing').length > 0)
-    const rc = named('rosary_reached_closing')
-    expect(rc).toHaveLength(1)
-    expect(rc[0].params.flow_version).toBe('v1')
-  })
 })
 
 describe('Contador de decena (v2)', () => {
   it('Padre nuestro → 10 Ave Marías → Gloria con botón "Siguiente", y dispara rosary_progress', () => {
-    renderAppV2()
+    renderApp()
     clickAdvance() // splash → inicio (rosary_start)
     advanceUntil(() => hasProgress(0)) // fin del inicio → primer misterio (estado Padre nuestro)
 
@@ -355,7 +325,7 @@ describe('Contador de decena (v2)', () => {
 
   it('con la jaculatoria de Fátima encendida, el cierre de la decena la muestra', () => {
     localStorage.setItem('rv_v2_fatima', '1')
-    renderAppV2()
+    renderApp()
     clickAdvance()
     advanceUntil(() => hasProgress(0))
     // 11 toques (Padre nuestro + 10 Ave Marías) para llegar al Gloria/Fátima.
@@ -370,7 +340,7 @@ describe('Contador de decena (v2)', () => {
 
 describe('Barra inferior fija (v2 mobile)', () => {
   it('tras 12 toques de "Siguiente" el botón sigue montado y fuera del área que scrollea/anima', () => {
-    renderAppV2()
+    renderApp()
     clickAdvance() // splash → inicio
     advanceUntil(() => hasProgress(0)) // ya estamos en la decena (Padre nuestro)
 
@@ -395,7 +365,7 @@ describe('Barra inferior fija (v2 mobile)', () => {
 
 describe('Volver atrás en la decena (v2)', () => {
   it('"Atrás" retrocede un paso y vacía la última cuenta; vuelve al Padre nuestro sin eventos duplicados', () => {
-    renderAppV2()
+    renderApp()
     clickAdvance() // splash → inicio
     advanceUntil(() => hasProgress(0)) // decena, Padre nuestro (0 cuentas)
 
@@ -449,9 +419,33 @@ describe('Deep-links de revisión (v2)', () => {
   })
 })
 
+describe('Visitantes que venían de la prueba A/B', () => {
+  it('quien tenía v1 asignada pasa a v2, incluso con ?flow=v1, y conserva sus preferencias', () => {
+    const prefs = {
+      rv_flow_assignment: 'v1',
+      rv_rosary_in_progress: '1',
+      rv_show_meditaciones: '0',
+      rv_latin_prayers: '1',
+      rv_prayer_expanded: '1',
+      'rv-text-size': '4',
+    }
+    for (const [k, v] of Object.entries(prefs)) localStorage.setItem(k, v)
+    renderApp('/?flow=v1')
+    clickAdvance()
+    clickAdvance()
+
+    expect(screen.getAllByText(/Misterio 1 de 5/i).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Pater noster/i).length).toBeGreaterThan(0) // latín
+    const start = named('rosary_start')[0]
+    expect(start.params.flow_version).toBe('v2')
+    expect(start.params.is_reconnected).toBe(1) // había dejado un rezo a medias
+    for (const [k, v] of Object.entries(prefs)) expect(localStorage.getItem(k)).toBe(v)
+  })
+})
+
 describe('Rezar solo una decena', () => {
   it('usa rosary_type "decena" en start y complete, sin oraciones iniciales', () => {
-    renderApp('/?flow=v2')
+    renderApp()
     clickButton(/Rezar 1 decena/)
 
     const starts = named('rosary_start')

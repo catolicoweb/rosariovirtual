@@ -1,7 +1,6 @@
 import { motion } from 'framer-motion'
 import type { Dispatch, SetStateAction } from 'react'
-import { RosaryProgress } from '../RosaryProgress'
-import type { RosaryModel } from './DesktopStep'
+import { RosaryProgress, type RosaryModel } from '../RosaryProgress'
 import { SIETE_DOLORES_DATA } from '../../data/sieteDolores'
 import { AVE_MARIA_TEXT, PADRE_NUESTRO_TEXT, PATER_NOSTER_TEXT } from '../../data/intencionesDelPapa'
 import cruzACuestasJpg from '../../assets/cruz-a-cuestas.jpg'

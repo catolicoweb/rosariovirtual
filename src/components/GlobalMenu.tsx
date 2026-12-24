@@ -23,7 +23,6 @@ type GlobalMenuProps = {
   setIsManuallySelected: Dispatch<SetStateAction<boolean>>
   screen: Screen
   navigate: (next: Screen) => void
-  flowVersion: 'v1' | 'v2'
   inicioTradicional: boolean
   setInicioTradicional: Dispatch<SetStateAction<boolean>>
   fatimaJaculatoria: boolean
@@ -47,7 +46,6 @@ export default function GlobalMenu({
   setGlobalMenuOpen,
   setMystery, setIsManuallySelected,
   screen, navigate,
-  flowVersion,
   inicioTradicional, setInicioTradicional,
   fatimaJaculatoria, setFatimaJaculatoria,
   ofrecerLetanias, setOfrecerLetanias,
@@ -197,30 +195,26 @@ export default function GlobalMenu({
                     <span className={'inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ' + (showMeditaciones ? 'translate-x-6' : 'translate-x-1')} />
                   </button>
                 </div>
-                {flowVersion === 'v2' ? (
-                  <>
-                    {([
-                      { label: 'Inicio tradicional', on: inicioTradicional, toggle: () => setInicioTradicional(v => !v) },
-                      { label: 'Jaculatoria de Fátima', on: fatimaJaculatoria, toggle: () => setFatimaJaculatoria(v => !v) },
-                      { label: 'Ofrecer letanías', on: ofrecerLetanias, toggle: () => setOfrecerLetanias(v => !v) },
-                      { label: 'Ofrecer oración por el Papa', on: ofrecerPapa, toggle: () => setOfrecerPapa(v => !v) },
-                    ]).map(row => (
-                      <div key={row.label} className="flex items-center justify-between px-5 py-4">
-                        <span className="text-[18px]">{row.label}</span>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={row.on}
-                          aria-label={row.label}
-                          onClick={row.toggle}
-                          className={'relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 ' + (row.on ? 'bg-[#b2985f]' : 'bg-[rgba(26,26,26,0.2)]')}
-                        >
-                          <span className={'inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ' + (row.on ? 'translate-x-6' : 'translate-x-1')} />
-                        </button>
-                      </div>
-                    ))}
-                  </>
-                ) : null}
+                {([
+                  { label: 'Inicio tradicional', on: inicioTradicional, toggle: () => setInicioTradicional(v => !v) },
+                  { label: 'Jaculatoria de Fátima', on: fatimaJaculatoria, toggle: () => setFatimaJaculatoria(v => !v) },
+                  { label: 'Ofrecer letanías', on: ofrecerLetanias, toggle: () => setOfrecerLetanias(v => !v) },
+                  { label: 'Ofrecer oración por el Papa', on: ofrecerPapa, toggle: () => setOfrecerPapa(v => !v) },
+                ]).map(row => (
+                  <div key={row.label} className="flex items-center justify-between px-5 py-4">
+                    <span className="text-[18px]">{row.label}</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={row.on}
+                      aria-label={row.label}
+                      onClick={row.toggle}
+                      className={'relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-200 ' + (row.on ? 'bg-[#b2985f]' : 'bg-[rgba(26,26,26,0.2)]')}
+                    >
+                      <span className={'inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ' + (row.on ? 'translate-x-6' : 'translate-x-1')} />
+                    </button>
+                  </div>
+                ))}
                 <div className="mx-5 border-t border-[var(--rv-border)]" />
                 <div className="flex items-center justify-between px-5 py-4">
                   <span className="text-[18px]">{idioma === 'en' ? 'Language' : 'Idioma'}</span>

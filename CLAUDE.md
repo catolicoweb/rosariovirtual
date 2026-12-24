@@ -8,7 +8,7 @@ No terminar con preguntas. Ante una decisión con una opción razonable, tomarla
 aplicarla y dejarla anotada en una línea en el resumen final (sección
 "Decisiones que tomé"). Preguntar solo si la decisión es irreversible o afecta a
 usuarios en producción (publicar, borrar datos, cambiar la medición de manera
-que se rompa la comparación entre v1 y v2).
+que se rompa la comparación con los datos de la prueba entre v1 y v2).
 
 ## Qué es este proyecto
 
@@ -61,9 +61,8 @@ src/
     AppShell.tsx           # Layout/contenedor
     PrayerCard.tsx         # Tarjeta principal; onAdvance dispara el siguiente paso
     Splash.tsx             # Pantalla inicial + menú (misterios y oraciones standalone)
-    BeadTrail.tsx          # Visual de las cuentas del rosario
     RosaryRail.tsx         # Riel horizontal de cuentas
-    ProgressDots.tsx       # Indicador de progreso de mini-secuencias
+    v2/                    # Rosario (RosaryV2Mobile y RosaryV2Desktop); v2 es la única versión
   data/
     mystery.ts             # Misterios del día (Gozosos/Dolorosos/Gloriosos/Luminosos)
     prayerSteps.ts         # Array de pasos del rosario (kind: 'text' | 'sequence')

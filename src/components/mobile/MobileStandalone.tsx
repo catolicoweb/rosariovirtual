@@ -1,7 +1,7 @@
 import type { ReactNode, Dispatch, SetStateAction } from 'react'
 import PrayerCard from '../PrayerCard'
 import CrossIcon from '../CrossIcon'
-import type { Step } from '../../data/prayerSteps'
+import { credoStep } from '../../data/prayerSteps'
 import type { Screen } from '../../screen'
 import { letaniasVirgen } from '../../data/letaniasVirgen'
 import { letaniasVirgenEn } from '../../data/letaniasVirgenEn'
@@ -26,7 +26,6 @@ import nacimientoJpg from '../../assets/Nacimiento.jpg'
 
 type MobileStandaloneProps = {
   screen: Extract<Screen, { kind: 'standalone' }>
-  activeSteps: Step[]
   idioma: 'es' | 'en'
   latinPrayers: boolean
   showPrayerExpanded: boolean
@@ -39,7 +38,6 @@ type MobileStandaloneProps = {
 // Oraciones standalone en mobile: Coronilla, Siete Dolores, Letanías y La Salve.
 export default function MobileStandalone({
   screen,
-  activeSteps,
   idioma,
   latinPrayers,
   showPrayerExpanded,
@@ -73,10 +71,6 @@ export default function MobileStandalone({
           </PrayerCard>
         ) : screen.stepIndex === 1 ? (
           (() => {
-            const credoStep = activeSteps.find(
-              (s): s is Extract<typeof s, { kind: 'text' }> =>
-                s.kind === 'text' && s.id === 'credo',
-            )
             return (
               <PrayerCard
                 title={latinPrayers ? 'Credo' : idioma === 'en' ? "Apostles' Creed" : 'Credo'}
@@ -84,7 +78,7 @@ export default function MobileStandalone({
                 onAdvance={advance}
               menuSlot={inCardHamburger}
               >
-                {(latinPrayers ? CREDO_LATIN_PARAGRAPHS : idioma === 'en' ? APOSTLES_CREED_EN_PARAGRAPHS : credoStep?.paragraphs ?? []).map((p) => (
+                {(latinPrayers ? CREDO_LATIN_PARAGRAPHS : idioma === 'en' ? APOSTLES_CREED_EN_PARAGRAPHS : credoStep.paragraphs).map((p) => (
                   <p key={p} className="whitespace-pre-line [font-size:var(--rv-prayer-size)]">
                     {p}
                   </p>

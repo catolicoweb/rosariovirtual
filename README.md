@@ -14,7 +14,7 @@ npm run dev
 - `src/components`
   - `AppShell`: centers the content and applies vertical rhythm
   - `PrayerCard`: the main “card” surface; clicking/tapping advances
-  - `ProgressDots`: subtle progress indicator for mini-sequences
+  - `v2/RosaryV2Mobile`, `v2/RosaryV2Desktop`: the rosary itself (v2 is the only flow since the A/B test ended)
   - `Splash`: initial screen (“Hoy meditamos…”, placeholder image, “Iniciar”)
 - `src/data`
   - `mystery.ts`: day-based mystery mapping

@@ -31,7 +31,7 @@ type RosaryV2MobileProps = {
 
 // ── v2 redesigned mobile flow ───────────────────────────────────────────
 // Re-skin of the same step machine: every tap is still advance()/back(), so
-// analytics and the v1 tests are untouched. Returns null for screens it does
+// analytics stay in App. Returns null for screens it does
 // not own (splash/standalone) so the shared render handles them.
 //
 // Layout: a fixed, full-height (100dvh) column. The top area scrolls and is the

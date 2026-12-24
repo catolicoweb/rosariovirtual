@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { persistFlowAssignment, type FlowResolution, type FlowVersion } from '../flow'
+import { FLOW_VERSION } from '../flow'
 import type { Screen } from '../screen'
 import type { Mystery } from '../data/mystery'
 import type { Step } from '../data/prayerSteps'
@@ -7,8 +7,6 @@ import type { Step } from '../data/prayerSteps'
 type RosaryType = 'santo_rosario' | 'coronilla' | 'siete_dolores' | 'decena'
 
 type UseRosaryAnalyticsDeps = {
-  flowVersion: FlowVersion
-  flowResolution: FlowResolution
   mystery: Mystery
   idioma: 'es' | 'en'
   activeSteps: Step[]
@@ -20,8 +18,6 @@ type UseRosaryAnalyticsDeps = {
 // cambiar comportamiento; App sigue disparando los milestones desde navigate()
 // usando los refs y trackEvent que devuelve este hook.
 export function useRosaryAnalytics({
-  flowVersion,
-  flowResolution,
   mystery,
   idioma,
   activeSteps,
@@ -29,7 +25,6 @@ export function useRosaryAnalytics({
 }: UseRosaryAnalyticsDeps) {
   // Analytics: milestones already fired for the current rosary run (avoid duplicates on back/forward)
   const firedMilestonesRef = useRef<Set<string>>(new Set())
-  const includedLitanyRef = useRef<boolean>(false)
   // Analytics: latest in-progress location, read by the abandon handler on tab hide
   const abandonInfoRef = useRef<{ step: string; mystery: string } | null>(null)
   // Analytics: prevents rosary_abandon from firing more than once per attempt
@@ -65,7 +60,7 @@ export function useRosaryAnalytics({
     // Centralized params on every rezo event. Spreading params last lets a caller
     // override the defaults (e.g. rosary_start passes its own rosary_type).
     const enriched = {
-      flow_version: flowVersion,
+      flow_version: FLOW_VERSION,
       rosary_type: rosaryTypeRef.current ?? 'unknown',
       ...params,
     }
@@ -84,9 +79,6 @@ export function useRosaryAnalytics({
     attemptActiveRef.current = true
     rosaryStartTimeRef.current = Date.now()
     rosaryTypeRef.current = type
-
-    // A/B: lock in the bucket the first time this person actually starts a rezo.
-    if (flowResolution.persistOnStart) persistFlowAssignment(flowVersion)
 
     const isReconnected = (() => {
       try { return localStorage.getItem('rv_rosary_in_progress') === '1' } catch { return false }
@@ -210,14 +202,12 @@ export function useRosaryAnalytics({
       if (debounceTimer !== null) window.clearTimeout(debounceTimer)
     }
     // Mount-once listener setup; trackEvent is a stable closure over refs.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return {
     trackEvent,
     startAttempt,
     firedMilestonesRef,
-    includedLitanyRef,
     rosaryTypeRef,
     rosaryStartTimeRef,
   }

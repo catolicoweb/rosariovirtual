@@ -150,33 +150,3 @@ export const APOSTLES_CREED_EN_PARAGRAPHS = [
   'And in Jesus Christ, His only Son, our Lord, who was conceived by the Holy Spirit, born of the Virgin Mary, suffered under Pontius Pilate, was crucified, died, and was buried. He descended into hell; on the third day He rose again from the dead; He ascended into heaven, and is seated at the right hand of God, the Father Almighty; from thence He shall come to judge the living and the dead.',
   'I believe in the Holy Spirit, the Holy Catholic Church, the communion of saints, the forgiveness of sins, the resurrection of the body, and life everlasting. Amen.',
 ]
-
-export const intencionesDelPapa: SequenceConfig = {
-  id: 'intenciones-del-papa',
-  title: 'Intenciones del Papa',
-  intro: 'Rezamos por las intenciones del Santo Padre.',
-  items: [
-    {
-      id: 'padre-nuestro',
-      bead: 'large',
-      text: PADRE_NUESTRO_TEXT,
-    },
-    {
-      id: 'avemaria-1',
-      text: AVE_MARIA_TEXT,
-    },
-    {
-      id: 'avemaria-2',
-      text: AVE_MARIA_TEXT,
-    },
-    {
-      id: 'avemaria-3',
-      text: AVE_MARIA_TEXT,
-    },
-    {
-      id: 'gloria',
-      bead: 'large',
-      text: GLORIA_TEXT,
-    },
-  ],
-}
