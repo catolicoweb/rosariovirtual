@@ -2,6 +2,13 @@ import { useEffect, useMemo } from 'react'
 
 export type BeadState = 'done' | 'active' | 'todo'
 
+export type RosaryModel = {
+  loop: BeadState[]
+  medal: BeadState
+  tail: BeadState[]
+  cross: BeadState
+}
+
 type Pt = { x: number; y: number }
 
 const GOLD = '#b2985f'

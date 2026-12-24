@@ -1,7 +1,6 @@
 import { motion } from 'framer-motion'
 import type { Dispatch, SetStateAction } from 'react'
-import { RosaryProgress } from '../RosaryProgress'
-import type { RosaryModel } from './DesktopStep'
+import { RosaryProgress, type RosaryModel } from '../RosaryProgress'
 import { credoStep } from '../../data/prayerSteps'
 import {
   AVE_MARIA_TEXT, AVE_MARIA_LATIN_TEXT, GLORIA_LATIN_TEXT,

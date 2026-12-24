@@ -29,7 +29,7 @@ vi.mock('framer-motion', async () => {
   }
 })
 
-// jsdom lacks ResizeObserver, used by BeadTrail/RosaryRail on mount.
+// jsdom lacks ResizeObserver, used by RosaryRail on mount.
 if (!('ResizeObserver' in window)) {
   class ResizeObserverStub {
     observe() {}
