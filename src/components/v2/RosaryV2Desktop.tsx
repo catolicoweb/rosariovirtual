@@ -5,42 +5,10 @@ import { SIGN_OF_CROSS_EN_PARAGRAPHS } from '../../data/intencionesDelPapa'
 import { v2SegmentOf, v2RemainingMin, v2MysteryHeading, v2SequencePrayer } from '../../v2shared'
 import FinalRose from '../FinalRose'
 import cruzPng from '../../assets/cruz.png'
-import { RosaryProgress, type BeadState } from '../RosaryProgress'
+import { RosaryProgress } from '../RosaryProgress'
+import { buildV2Rosary } from '../../v2rosary'
 import type { PrayerFold } from '../../hooks/useCollapsedPrayers'
 import PrayerSection from './PrayerSection'
-
-// Maps the v2 progress onto the ornate 55-bead rosary graphic (5 decades ×
-// [1 Our Father + 10 Hail Marys]). The Our Father is content in v2, so its bead
-// is simply marked done while that decade is active.
-function buildV2Rosary(kind: 'step' | 'done', segment: number, sequenceIndex: number) {
-  const loop: BeadState[] = Array(55).fill('todo')
-  if (kind === 'done' || segment >= 6) {
-    // Final screen or the closing (Salve): the five decades are all prayed.
-    loop.fill('done')
-    return { loop, cross: 'done' as BeadState, tail: ['done', 'done', 'done', 'done'] as BeadState[], medal: 'done' as BeadState }
-  }
-  const curMys = segment >= 1 && segment <= 5 ? segment : 0
-  for (let d = 0; d < 5; d++) {
-    const base = d * 11
-    const decadeNum = d + 1
-    if (curMys > decadeNum) {
-      for (let k = 0; k < 11; k++) loop[base + k] = 'done'
-    } else if (curMys === decadeNum) {
-      // seq 0 = Our Father, 1..10 = Hail Marys, 11 = Gloria.
-      loop[base] = sequenceIndex === 0 ? 'active' : 'done'
-      for (let j = 1; j <= 10; j++) {
-        loop[base + j] = sequenceIndex > j ? 'done' : sequenceIndex === j ? 'active' : 'todo'
-      }
-    }
-  }
-  const opened = segment >= 1
-  return {
-    loop,
-    cross: (opened ? 'done' : 'active') as BeadState,
-    tail: (opened ? ['done', 'done', 'done', 'done'] : ['todo', 'todo', 'todo', 'todo']) as BeadState[],
-    medal: (opened ? 'done' : 'todo') as BeadState,
-  }
-}
 
 // Desktop v2 — 3 columns (image + nav · prayer · rosary counter). Presentational: all
 // state lives in App; the right-column rosary fills one bead per Hail Mary and

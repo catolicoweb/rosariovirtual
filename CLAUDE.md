@@ -69,6 +69,7 @@ src/
     Rose.tsx               # Rosa de las cuentas rezadas (roja: Ave María, blanca: Padre nuestro)
     FinalRose.tsx, RoseConfetti.tsx  # Rosa del mensaje final y explosión de rosas
     v2/                    # Rosario (RosaryV2Mobile y RosaryV2Desktop); v2 es la única versión
+                           # SimpleRosary: modo simple en celular (rosario entero, sin el texto)
   data/
     mystery.ts             # Misterios del día (Gozosos/Dolorosos/Gloriosos/Luminosos)
     prayerSteps.ts         # Array de pasos del rosario (kind: 'text' | 'sequence')

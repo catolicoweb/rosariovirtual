@@ -146,6 +146,9 @@ export default function App() {
 
   const [v2PapaOpen, setV2PapaOpen] = useState(false)
   const prayerFold = useCollapsedPrayers()
+  // Celular: rezar con el rosario a la vista y sin el texto de las oraciones.
+  const [simpleMode, setSimpleMode] = useState<boolean>(() => readBool('rv_simple_mode', false))
+  useEffect(() => { try { localStorage.setItem('rv_simple_mode', simpleMode ? '1' : '0') } catch { /* noop */ } }, [simpleMode])
   const [roseBurst, setRoseBurst] = useState(0)
   const replayRoses = () => setRoseBurst((n) => n + 1)
 
@@ -793,6 +796,8 @@ export default function App() {
         setV2PapaOpen={setV2PapaOpen}
         rosaryStartTimeRef={rosaryStartTimeRef}
         prayerFold={prayerFold}
+        simpleMode={simpleMode}
+        setSimpleMode={setSimpleMode}
         prayerText={prayerText}
         v2DecadeImage={v2DecadeImage}
         isFadingOut={isFadingOut}
