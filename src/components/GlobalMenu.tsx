@@ -4,7 +4,7 @@ import { OTRAS_ORACIONES } from '../data/otrasOraciones'
 import type { Screen, StandalonePrayerId } from '../screen'
 import Chevron from './Chevron'
 
-export type MenuTab = 'rezar' | 'ajustes'
+export type MenuTab = 'ajustes' | 'oraciones'
 
 type GlobalMenuProps = {
   open: boolean
@@ -24,6 +24,7 @@ type GlobalMenuProps = {
   setIsManuallySelected: Dispatch<SetStateAction<boolean>>
   screen: Screen
   navigate: (next: Screen) => void
+  onSelectPrayer: (id: StandalonePrayerId) => void
   inicioTradicional: boolean
   setInicioTradicional: Dispatch<SetStateAction<boolean>>
   fatimaJaculatoria: boolean
@@ -64,7 +65,7 @@ function Toggle({ label, hint, on, onToggle }: { label: string; hint?: string; o
   )
 }
 
-// Menú global con dos pestañas (Rezar y Ajustes): pantalla completa en celular, popover en compu.
+// Menú global con dos pestañas (Ajustes y Otras Oraciones): pantalla completa en celular, popover en compu.
 export default function GlobalMenu({
   open, tab, setTab,
   idioma, setIdioma,
@@ -73,7 +74,7 @@ export default function GlobalMenu({
   showMeditaciones, setShowMeditaciones,
   setGlobalMenuOpen,
   mystery, setMystery, setIsManuallySelected,
-  screen, navigate,
+  screen, navigate, onSelectPrayer,
   inicioTradicional, setInicioTradicional,
   fatimaJaculatoria, setFatimaJaculatoria,
   ofrecerLetanias, setOfrecerLetanias,
@@ -86,7 +87,7 @@ export default function GlobalMenu({
   const [destacada, ...resto] = OTRAS_ORACIONES
 
   const goToPrayer = (prayerId: StandalonePrayerId) => {
-    navigate({ kind: 'standalone', prayerId, stepIndex: 0 })
+    onSelectPrayer(prayerId)
     setGlobalMenuOpen(false)
   }
   const pickMystery = (id: MysteryId) => {
@@ -102,7 +103,7 @@ export default function GlobalMenu({
       <div className="fixed inset-0 z-40 hidden md:block" onClick={() => setGlobalMenuOpen(false)} />
       <div className="fixed inset-0 z-50 flex flex-col bg-white md:inset-auto md:right-8 md:top-14 md:max-h-[calc(100vh-5rem)] md:w-[400px] md:overflow-hidden md:rounded-xl md:border md:border-[var(--rv-border)] md:shadow-2xl">
         <div className="flex flex-none items-end border-b border-[var(--rv-border)] pl-2 pr-2.5" style={{ paddingTop: 'calc(8px + env(safe-area-inset-top))' }}>
-          {(['rezar', 'ajustes'] as const).map((id) => (
+          {(['ajustes', 'oraciones'] as const).map((id) => (
             <button
               key={id}
               type="button"
@@ -110,7 +111,7 @@ export default function GlobalMenu({
               onClick={() => setTab(id)}
               className={'h-[52px] flex-1 border-b-[3px] text-[18px] font-semibold transition-colors ' + (tab === id ? 'border-[#b2985f] text-[#7A5C22]' : 'border-transparent text-[var(--rv-ink-muted)]')}
             >
-              {id === 'rezar' ? t('Rezar', 'Pray') : t('Ajustes', 'Settings')}
+              {id === 'ajustes' ? t('Ajustes', 'Settings') : t('Otras Oraciones', 'Other Prayers')}
             </button>
           ))}
           <button
@@ -125,8 +126,8 @@ export default function GlobalMenu({
           </button>
         </div>
 
-        {tab === 'rezar' ? (
-          <div key="rezar" className="flex-1 overflow-y-auto px-5 pb-8 pt-5">
+        {tab === 'oraciones' ? (
+          <div key="oraciones" className="flex-1 overflow-y-auto px-5 pb-8 pt-5">
             <button
               type="button"
               onClick={() => goToPrayer(destacada.id)}

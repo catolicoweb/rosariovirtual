@@ -7,6 +7,7 @@ import { CITAS_BIBLICAS, meditacionAt } from '../../data/meditaciones'
 import { SIGN_OF_CROSS_EN_PARAGRAPHS } from '../../data/intencionesDelPapa'
 import type { Screen } from '../../screen'
 import FinalRose from '../FinalRose'
+import HeaderBand from '../HeaderBand'
 import Rose from '../Rose'
 
 type RosaryV2MobileProps = {
@@ -31,6 +32,7 @@ type RosaryV2MobileProps = {
   onRose: () => void
   startLitanyFromFinal: () => void
   openPapaIntentions: () => void
+  onMenu: () => void
 }
 
 // ── v2 redesigned mobile flow ───────────────────────────────────────────
@@ -64,6 +66,7 @@ export default function RosaryV2Mobile({
   onRose,
   startLitanyFromFinal,
   openPapaIntentions,
+  onMenu,
 }: RosaryV2MobileProps) {
   const t = (es: string, en: string) => (idioma === 'en' ? en : es)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -74,24 +77,9 @@ export default function RosaryV2Mobile({
     scrollRef.current?.scrollTo?.({ top: 0 })
   }, [scrollKey])
 
-  // Banda de encabezado a todo el ancho, pegada al borde superior. Si hay safe
-  // area de iPhone, su fondo ocupa también esa zona (padding superior = inset).
+  // Banda de encabezado a todo el ancho; queda fija arriba al scrollear.
   const headerBand = (left: string, right: string) => (
-    <div
-      className="-mx-5 flex items-center justify-between"
-      style={{
-        backgroundColor: '#EAE4D5',
-        color: '#4A443B',
-        fontSize: '15px',
-        paddingTop: 'calc(12px + env(safe-area-inset-top))',
-        paddingRight: '20px',
-        paddingBottom: '12px',
-        paddingLeft: '20px',
-      }}
-    >
-      <span>{left}</span>
-      <span>{right}</span>
-    </div>
+    <HeaderBand left={left} right={right} idioma={idioma} onMenu={onMenu} className="sticky top-0 z-10 -mx-5" />
   )
 
   // Estilo de una cuenta todavía no rezada (las rezadas son rosas).

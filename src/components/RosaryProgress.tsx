@@ -242,7 +242,7 @@ export function RosaryProgress({
   return (
     <svg
       viewBox={g.viewBox}
-      className="h-auto w-full"
+      className="h-auto max-h-full w-full"
       role="img"
       aria-label="Rosario"
       onClick={onAdvance}

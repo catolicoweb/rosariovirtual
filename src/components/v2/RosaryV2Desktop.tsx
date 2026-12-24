@@ -72,6 +72,7 @@ type Props = {
   onClosePapa: () => void
   tomorrowLabel: string
   tomorrowDay: string
+  onMenu: () => void
 }
 
 const NAV_ITEMS = [
@@ -109,7 +110,7 @@ export default function RosaryV2Desktop(props: Props) {
   })()
 
   const rightColumn = (
-    <div className="flex h-full items-center justify-center px-4">
+    <div className="flex h-full items-center justify-center px-4 py-3">
       <RosaryProgress
         loop={rosary.loop}
         medal={rosary.medal}
@@ -263,10 +264,19 @@ export default function RosaryV2Desktop(props: Props) {
 
   return (
     <div className="fixed inset-0 z-30 hidden bg-[var(--rv-paper)] md:flex md:flex-col">
-      <div className="flex items-center justify-end px-10 pt-6 text-[16px] text-[var(--rv-ink-muted)]">{header}</div>
-      <div className="grid flex-1 grid-cols-[260px_1fr_320px] items-stretch">
+      <div className="flex items-center justify-end gap-6 px-8 pt-5 text-[16px] text-[var(--rv-ink-muted)]">
+        {header}
+        <button
+          type="button"
+          onClick={props.onMenu}
+          className="border border-[var(--rv-ink)] px-4 py-1 text-[11px] font-semibold uppercase tracking-[0.10em] text-[var(--rv-ink)] hover:bg-[rgba(26,26,26,0.05)]"
+        >
+          {t('Menú', 'Menu')}
+        </button>
+      </div>
+      <div className="grid min-h-0 flex-1 grid-cols-[260px_1fr_320px] grid-rows-[minmax(0,1fr)] items-stretch">
         <div className="border-r border-[var(--rv-border)]">{leftNav}</div>
-        <div className="flex items-center justify-center overflow-y-auto px-10 py-8">{center}</div>
+        <div className="flex overflow-y-auto px-10 py-8"><div className="m-auto w-full">{center}</div></div>
         <div className="border-l border-[var(--rv-border)]">{rightColumn}</div>
       </div>
       {kind !== 'done' ? (

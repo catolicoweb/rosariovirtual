@@ -63,7 +63,8 @@ src/
     Splash.tsx             # Home en celular (en compu: desktop/DesktopSplash.tsx)
     Oraciones.tsx          # Página "Otras oraciones" (/oraciones), celular y compu
     OtrasOracionesCard.tsx # Acceso a esa página desde la home
-    GlobalMenu.tsx         # Menú con pestañas Rezar y Ajustes
+    GlobalMenu.tsx         # Menú con pestañas Ajustes (por defecto) y Otras Oraciones
+    HeaderBand.tsx         # Banda superior de los rezos en celular, con el menú
     RosaryRail.tsx         # Riel horizontal de cuentas
     Rose.tsx               # Rosa de las cuentas rezadas (roja: Ave María, blanca: Padre nuestro)
     FinalRose.tsx, RoseConfetti.tsx  # Rosa del mensaje final y explosión de rosas

@@ -56,13 +56,6 @@ export default function DesktopSplash({
               onClick={() => openMenu('ajustes')}
               className="border border-[var(--rv-ink)] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.10em] hover:bg-[rgba(26,26,26,0.05)] transition-colors"
             >
-              {idioma === 'en' ? 'Settings' : 'Ajustes'}
-            </button>
-            <button
-              type="button"
-              onClick={() => openMenu('rezar')}
-              className="border border-[var(--rv-ink)] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.10em] hover:bg-[rgba(26,26,26,0.05)] transition-colors"
-            >
               {idioma === 'en' ? 'Menu' : 'Menú'}
             </button>
           </div>
@@ -117,7 +110,7 @@ export default function DesktopSplash({
           </div>
           <button
             type="button"
-            onClick={() => openMenu('rezar')}
+            onClick={() => openMenu('oraciones')}
             className="text-[14px] text-[var(--rv-ink-muted)] underline transition-colors hover:text-[var(--rv-ink)]"
           >
             {idioma === 'en' ? 'Choose another set in Menu' : 'Elegir otro misterio en el Menú'}

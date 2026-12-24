@@ -197,7 +197,8 @@ describe('Coronilla de la Divina Misericordia', () => {
 describe('litany_start', () => {
   it('7. letanías desde el menú → litany_start litany_source "menu"', () => {
     renderApp()
-    clickButton(/^Menú$/)            // abrir menú desde el splash, en la pestaña Rezar
+    clickButton(/^Menú$/)            // abrir menú desde el splash
+    clickButton(/^Otras Oraciones$/)
     clickButton(/^Letanías a la Virgen$/)
 
     const litany = named('litany_start')
@@ -237,24 +238,50 @@ describe('Página de oraciones', () => {
 })
 
 describe('Menú con pestañas', () => {
-  it('desde la home abre en Rezar y durante una oración abre en Ajustes', () => {
+  const sw = (name: string) => screen.getByRole('switch', { name })
+
+  it('abre en Ajustes, con Otras Oraciones como segunda pestaña', () => {
     renderApp()
     clickButton(/^Menú$/)
-    expect(screen.queryByRole('switch', { name: 'Meditaciones' })).toBeNull()
-    clickButton(/^Coronilla/)
-
-    clickButton(/^Menú$/)
-    const sw = screen.getByRole('switch', { name: 'Meditaciones' })
-    expect(sw.getAttribute('aria-checked')).toBe('true')
-    act(() => { fireEvent.click(sw) })
+    const tabs = screen.getAllByRole('button', { name: /^(Ajustes|Otras Oraciones)$/ })
+    expect(tabs.map((b) => b.textContent)).toEqual(['Ajustes', 'Otras Oraciones'])
+    act(() => { fireEvent.click(sw('Meditaciones')) })
     expect(localStorage.getItem('rv_show_meditaciones')).toBe('0')
   })
 
   it('elegir un misterio lo pone en la home', () => {
     renderApp()
     clickButton(/^Menú$/)
+    clickButton(/^Otras Oraciones$/)
     clickButton(/^Dolorosos/)
     expect(screen.getAllByText('Martes y Viernes').length).toBeGreaterThan(0)
+  })
+
+  it('en medio del Rosario, cambiar "Inicio tradicional" no mueve de misterio', () => {
+    renderApp('/?flow=v2&screen=decena')
+    clickButton(/^Menú$/)
+    act(() => { fireEvent.click(sw('Inicio tradicional')) })
+    expect(screen.getAllByText(/Misterio 1 de 5/).length).toBeGreaterThan(0)
+    act(() => { fireEvent.click(sw('Inicio tradicional')) })
+    expect(screen.getAllByText(/Misterio 1 de 5/).length).toBeGreaterThan(0)
+  })
+
+  it('con el menú abierto, la barra espaciadora no avanza el Rosario', () => {
+    renderApp('/?flow=v2&screen=decena')
+    clickButton(/^Menú$/)
+    act(() => { fireEvent.keyDown(sw('Meditaciones'), { key: ' ', code: 'Space' }) })
+    act(() => { vi.advanceTimersByTime(350) })
+    expect(document.querySelectorAll('[data-testid="v2-bead-filled"]')).toHaveLength(0)
+    expect(screen.getAllByText('Padre nuestro').length).toBeGreaterThan(0)
+  })
+
+  it('pasar del Rosario a la Coronilla cuenta un intento de coronilla', () => {
+    renderApp()
+    clickAdvance()
+    clickButton(/^Menú$/)
+    clickButton(/^Otras Oraciones$/)
+    clickButton(/^Coronilla/)
+    expect(named('rosary_start').map((c) => c.params.rosary_type)).toEqual(['santo_rosario', 'coronilla'])
   })
 })
 
