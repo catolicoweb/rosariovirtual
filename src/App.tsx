@@ -4,10 +4,6 @@ import AppShell from './components/AppShell'
 import RosaryRail from './components/RosaryRail'
 import { type BeadState } from './components/RosaryProgress'
 import Splash from './components/Splash'
-import misteriosDolorososJpg from './assets/misterios-dolorosos.jpg'
-import misteriosGloriososJpg from './assets/misterios-gloriosos.jpg'
-import misteriosGozososJpg from './assets/misterios-gozosos.jpg'
-import misteriosLuminososJpg from './assets/misterios-luminosos.jpg'
 import oracionHuertoJpg from './assets/oracion-huerto.jpg'
 import flagelacionJpg from './assets/flagelacion.jpg'
 import coronacionJpg from './assets/coronacion.jpg'
@@ -695,13 +691,6 @@ export default function App() {
     return { loop, medal, tail, cross }
   })()
 
-  const coverImgSrc = {
-    gloriosos: misteriosGloriososJpg,
-    dolorosos: misteriosDolorososJpg,
-    gozosos: misteriosGozososJpg,
-    luminosos: misteriosLuminososJpg,
-  }[mystery.id]
-
   // Portada vertical (3:4) por grupo de misterios, para la home.
   const portadaV2 = {
     gozosos: portadaGozososJpg,
@@ -763,7 +752,7 @@ export default function App() {
           idioma={idioma}
           mysteryId={mystery.id}
           mysteryLabel={idioma === 'en' ? mysteryLabelEn : mystery.label}
-          coverImg={coverImgSrc}
+          mysteryImages={mysteryStepImages[mystery.id]}
           cita={dNum > 0 ? (CITAS_BIBLICAS[mystery.id]?.[dNum] ?? '') : ''}
           meditation={dNum > 0 && showMeditaciones ? meditacionAt(idioma, mystery.id, dNum, dBeads) : null}
           elapsed={dElapsed}

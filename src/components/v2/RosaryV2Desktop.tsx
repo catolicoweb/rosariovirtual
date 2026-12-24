@@ -4,6 +4,7 @@ import { MYSTERY_NAMES } from '../../data/mystery'
 import { SIGN_OF_CROSS_EN_PARAGRAPHS } from '../../data/intencionesDelPapa'
 import { v2SegmentOf, v2RemainingMin, v2MysteryHeading } from '../../v2shared'
 import FinalRose from '../FinalRose'
+import cruzPng from '../../assets/cruz.png'
 import { RosaryProgress, type BeadState } from '../RosaryProgress'
 
 // Maps the v2 progress onto the ornate 55-bead rosary graphic (5 decades ×
@@ -39,7 +40,7 @@ function buildV2Rosary(kind: 'step' | 'done', segment: number, sequenceIndex: nu
   }
 }
 
-// Desktop v2 — 3 columns (nav · prayer · rosary counter). Presentational: all
+// Desktop v2 — 3 columns (image + nav · prayer · rosary counter). Presentational: all
 // state lives in App; the right-column rosary fills one bead per Hail Mary and
 // the spacebar (handled in App) advances. Rendered only on md+ screens.
 
@@ -51,7 +52,7 @@ type Props = {
   idioma: 'es' | 'en'
   mysteryId: string
   mysteryLabel: string
-  coverImg: string
+  mysteryImages: string[] // una por misterio, en orden
   cita: string
   meditation: string | null
   elapsed: number
@@ -75,15 +76,7 @@ type Props = {
   onMenu: () => void
 }
 
-const NAV_ITEMS = [
-  { label: 'Oraciones iniciales', labelEn: 'Opening prayers', segment: 0 },
-  { label: 'I', labelEn: 'I', segment: 1 },
-  { label: 'II', labelEn: 'II', segment: 2 },
-  { label: 'III', labelEn: 'III', segment: 3 },
-  { label: 'IV', labelEn: 'IV', segment: 4 },
-  { label: 'V', labelEn: 'V', segment: 5 },
-  { label: 'Salve y cierre', labelEn: 'Closing', segment: 6 },
-]
+const ROMANOS = ['I', 'II', 'III', 'IV', 'V']
 
 function stepIdForSegment(activeSteps: Step[], segment: number): string | undefined {
   if (segment === 0) return activeSteps[0]?.id
@@ -92,7 +85,8 @@ function stepIdForSegment(activeSteps: Step[], segment: number): string | undefi
 }
 
 export default function RosaryV2Desktop(props: Props) {
-  const { activeSteps, idioma, mysteryId, mysteryLabel, kind, stepIndex, sequenceIndex } = props
+  const { activeSteps, idioma, mysteryLabel, kind, stepIndex, sequenceIndex } = props
+  const mysteryId = props.mysteryId as keyof typeof MYSTERY_NAMES
   const t = (es: string, en: string) => (idioma === 'en' ? en : es)
   const step = activeSteps[stepIndex]
   const segment = kind === 'done' ? 7 : v2SegmentOf(step?.id)
@@ -120,28 +114,50 @@ export default function RosaryV2Desktop(props: Props) {
         onAdvance={props.onAdvance}
         onBack={props.onBack}
         centerEyebrow={mysteryLabel}
-        centerLabel={misterioNum > 0 ? MYSTERY_NAMES[mysteryId as keyof typeof MYSTERY_NAMES]?.[idioma][misterioNum - 1] : undefined}
+        centerLabel={misterioNum > 0 ? MYSTERY_NAMES[mysteryId][idioma][misterioNum - 1] : undefined}
       />
     </div>
   )
 
-  const leftNav = (
-    <nav className="flex h-full flex-col justify-center gap-1 px-6">
-      {NAV_ITEMS.map((n) => {
-        const current = n.segment === segment
-        const target = stepIdForSegment(activeSteps, n.segment)
-        return (
-          <button
-            key={n.label}
-            type="button"
-            onClick={() => target && props.onGoToStepId(target)}
-            className={'rounded-lg px-4 py-2.5 text-left text-[16px] ' + (current ? 'bg-[rgba(178,152,95,0.14)] font-semibold text-[var(--rv-ink)]' : 'text-[var(--rv-ink-muted)] hover:bg-[rgba(178,152,95,0.07)]')}
-          >
-            {t(n.label, n.labelEn)}
-          </button>
-        )
-      })}
-    </nav>
+  const image = misterioNum > 0 ? props.mysteryImages[misterioNum - 1] : cruzPng
+  const sections = [
+    { segment: 0, num: null, label: t('Oraciones iniciales', 'Opening prayers') },
+    ...MYSTERY_NAMES[mysteryId][idioma].map((label, i) => ({ segment: i + 1, num: ROMANOS[i], label })),
+    { segment: 6, num: null, label: t('Salve y cierre', 'Closing') },
+  ]
+
+  const leftColumn = (
+    <div className="flex w-[30vw] max-w-[480px] flex-shrink-0 flex-col overflow-y-auto border-r border-[var(--rv-border)]">
+      <div className="flex-shrink-0 p-6 pb-2 xl:p-8 xl:pb-3">
+        {misterioNum > 0 ? (
+          <img src={image} alt="" draggable={false} className="max-h-[38vh] w-full rounded border border-[var(--rv-border)] object-cover object-top" />
+        ) : (
+          <img src={image} alt="" draggable={false} className="mx-auto h-[30vh] w-auto max-w-full object-contain" />
+        )}
+      </div>
+      <nav className="px-6 pb-6 xl:px-8">
+        {sections.map((n) => {
+          const target = stepIdForSegment(activeSteps, n.segment)
+          if (!target) return null // "Rezar 1 decena" tiene un solo misterio
+          const current = n.segment === segment
+          return (
+            <button
+              key={n.segment}
+              type="button"
+              onClick={() => props.onGoToStepId(target)}
+              aria-current={current ? 'step' : undefined}
+              className={'flex w-full items-start gap-3 border-l-2 py-2.5 pl-3 text-left text-[18px] leading-snug hover:text-[var(--rv-ink)] ' + (current ? 'border-[#b2985f] font-semibold text-[var(--rv-ink)]' : 'border-transparent text-[var(--rv-ink-muted)]')}
+            >
+              <span className="w-6 flex-shrink-0 pt-0.5 text-[13px] font-normal text-[#8a6d2f]">{n.num}</span>
+              <span>
+                {n.label}
+                {n.segment < segment ? <span className="ml-1.5 text-[#8a6d2f]" aria-hidden="true">✓</span> : null}
+              </span>
+            </button>
+          )
+        })}
+      </nav>
+    </div>
   )
 
   // Center content
@@ -218,13 +234,13 @@ export default function RosaryV2Desktop(props: Props) {
     const seqIdx = sequenceIndex
     const atPadre = seqIdx === 0
     const atGloria = seqIdx >= 11
-    const title = MYSTERY_NAMES[mysteryId as keyof typeof MYSTERY_NAMES]?.[idioma][misterioNum - 1] ?? ''
+    const title = MYSTERY_NAMES[mysteryId][idioma][misterioNum - 1] ?? ''
     center = (
       <div className="mx-auto max-w-2xl">
         <p className="text-[15px] font-semibold uppercase tracking-[0.12em] text-[#8a6d2f]">{v2MysteryHeading(idioma, mysteryId, misterioNum)}</p>
-        <h2 className="mt-1 text-[32px] font-medium leading-tight">{title}</h2>
+        <h2 className="mt-1 text-[38px] font-medium leading-tight">{title}</h2>
         {props.cita ? <p className="mt-1 text-[18px] text-[#9a3b2f]">{props.cita}</p> : null}
-        {props.meditation && props.showMeditaciones && !atPadre && !atGloria ? <p className="mt-3 text-[18px] italic leading-relaxed text-[var(--rv-ink-muted)]">{props.meditation}</p> : null}
+        {props.meditation && props.showMeditaciones && !atPadre && !atGloria ? <p className="mt-4 text-[26px] font-medium italic leading-snug text-[var(--rv-ink)]">{props.meditation}</p> : null}
         <div className="mt-5 rounded-2xl border border-[var(--rv-border)] bg-white/55 p-5">
           {atPadre ? (
             <>
@@ -263,29 +279,40 @@ export default function RosaryV2Desktop(props: Props) {
             : t('Siguiente', 'Next')
 
   return (
-    <div className="fixed inset-0 z-30 hidden bg-[var(--rv-paper)] md:flex md:flex-col">
-      <div className="flex items-center justify-end gap-6 px-8 pt-5 text-[16px] text-[var(--rv-ink-muted)]">
-        {header}
-        <button
-          type="button"
-          onClick={props.onMenu}
-          className="border border-[var(--rv-ink)] px-4 py-1 text-[11px] font-semibold uppercase tracking-[0.10em] text-[var(--rv-ink)] hover:bg-[rgba(26,26,26,0.05)]"
-        >
-          {t('Menú', 'Menu')}
-        </button>
-      </div>
-      <div className="grid min-h-0 flex-1 grid-cols-[260px_1fr_320px] grid-rows-[minmax(0,1fr)] items-stretch">
-        <div className="border-r border-[var(--rv-border)]">{leftNav}</div>
-        <div className="flex overflow-y-auto px-10 py-8"><div className="m-auto w-full">{center}</div></div>
-        <div className="border-l border-[var(--rv-border)]">{rightColumn}</div>
-      </div>
-      {kind !== 'done' ? (
-        <div className="flex items-center justify-center gap-5 border-t border-[var(--rv-border)] px-10 py-5">
-          <button type="button" onClick={props.onBack} className="rounded-xl border border-[var(--rv-border)] px-6 py-3 text-[15px] hover:bg-[rgba(26,26,26,0.04)]">← {t('Atrás', 'Back')}</button>
-          <button type="button" onClick={props.onAdvance} className="rounded-xl bg-[#8a6d2f] px-8 py-3 text-[16px] font-semibold text-white hover:bg-[#785d28]">{nextLabel} →</button>
-          <span className="text-[14px] text-[var(--rv-ink-muted)]">{t('o barra espaciadora', 'or press space')}</span>
+    <div className="fixed inset-0 z-30 hidden flex-col bg-[var(--rv-paper)] md:flex">
+      {/* Top bar */}
+      <div className="flex flex-shrink-0 items-center justify-between border-b border-[var(--rv-border)] px-8 py-3">
+        <div className="flex items-center gap-3 text-[20px]">
+          <span className="font-semibold text-[#b2985f]">Rosario Virtual</span>
+          <span className="text-[var(--rv-border)]" aria-hidden="true">|</span>
+          <span className="text-[var(--rv-ink-muted)]">{mysteryLabel}</span>
         </div>
-      ) : null}
+        <div className="flex items-center gap-6 text-[16px] text-[var(--rv-ink-muted)]">
+          {header}
+          <button
+            type="button"
+            onClick={props.onMenu}
+            className="border border-[var(--rv-ink)] px-4 py-1 text-[11px] font-semibold uppercase tracking-[0.10em] text-[var(--rv-ink)] hover:bg-[rgba(26,26,26,0.05)]"
+          >
+            {t('Menú', 'Menu')}
+          </button>
+        </div>
+      </div>
+
+      <div className="flex min-h-0 flex-1">
+        {leftColumn}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-h-0 flex-1 overflow-y-auto px-8 py-8 xl:px-12"><div className="m-auto w-full">{center}</div></div>
+          {kind !== 'done' ? (
+            <div className="flex flex-shrink-0 items-center gap-4 border-t border-[var(--rv-border)] px-8 py-4 xl:px-12">
+              <button type="button" onClick={props.onBack} className="whitespace-nowrap border border-[var(--rv-border)] px-5 py-2.5 text-[12px] font-semibold uppercase tracking-[0.10em] hover:bg-[rgba(26,26,26,0.05)]">← {t('Atrás', 'Back')}</button>
+              <button type="button" onClick={props.onAdvance} className="whitespace-nowrap border border-[#8a6d2f] bg-[#8a6d2f] px-6 py-2.5 text-[12px] font-semibold uppercase tracking-[0.10em] text-white hover:bg-[#785d28]">{nextLabel} →</button>
+              <span className="hidden text-[13px] text-[var(--rv-ink-muted)] lg:inline">{t('o barra espaciadora', 'or press space')}</span>
+            </div>
+          ) : null}
+        </div>
+        <div className="w-[26vw] max-w-[480px] flex-shrink-0 border-l border-[var(--rv-border)]">{rightColumn}</div>
+      </div>
     </div>
   )
 }

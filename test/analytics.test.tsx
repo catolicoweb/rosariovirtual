@@ -285,6 +285,16 @@ describe('Menú con pestañas', () => {
   })
 })
 
+describe('Rosario en compu', () => {
+  it('muestra la imagen del misterio y los nombres de los cinco misterios', () => {
+    renderApp('/?flow=v2&screen=decena')
+    const nav = screen.getAllByRole('navigation').find((n) => /Oraciones iniciales/.test(n.textContent ?? ''))!
+    expect(nav.querySelectorAll('button')).toHaveLength(7)
+    expect(nav.querySelector('[aria-current="step"]')?.textContent).toMatch(/^I\D{5,}/)
+    expect(screen.getAllByText('Rosario Virtual').length).toBeGreaterThan(0)
+  })
+})
+
 describe('Flujo del rosario', () => {
   it('8. step_number 0 al terminar el paso único de inicio, con flow_version "v2"', () => {
     renderApp()
@@ -568,7 +578,7 @@ describe('Rosario en inglés', () => {
         const labels = [...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label'))
         const seen = [...labels.filter((l) => l !== 'Rosario'), ...document.querySelectorAll('body *')]
           .map((x) => (typeof x === 'string' ? x : [...((x as Element)?.childNodes ?? [])].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('')))
-          .filter((x) => x && x !== 'Español' && spanish.test(x.replace(/F[áa]tima/g, '')))
+          .filter((x) => x && x !== 'Español' && x !== 'Rosario Virtual' && spanish.test(x.replace(/F[áa]tima/g, '')))
         if (idioma === 'en') expect(seen).toEqual([])
         else expect(seen.length).toBeGreaterThan(0)
       }
