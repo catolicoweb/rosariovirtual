@@ -8,6 +8,8 @@ import { SIGN_OF_CROSS_EN_PARAGRAPHS } from '../../data/intencionesDelPapa'
 import type { Screen } from '../../screen'
 import type { PrayerFold } from '../../hooks/useCollapsedPrayers'
 import PrayerSection from './PrayerSection'
+import FinalRose from '../FinalRose'
+import Rose from '../Rose'
 
 type RosaryV2MobileProps = {
   screen: Screen
@@ -29,6 +31,7 @@ type RosaryV2MobileProps = {
   advance: () => void
   back: () => void
   restart: () => void
+  onRose: () => void
   startLitanyFromFinal: () => void
   openPapaIntentions: () => void
 }
@@ -62,6 +65,7 @@ export default function RosaryV2Mobile({
   advance,
   back,
   restart,
+  onRose,
   startLitanyFromFinal,
   openPapaIntentions,
 }: RosaryV2MobileProps) {
@@ -94,19 +98,17 @@ export default function RosaryV2Mobile({
     </div>
   )
 
-  // Estilo de una cuenta del rosario de la decena.
-  //   rezada → relleno dorado · pendiente → blanco con borde · actual → borde dorado + aro
-  const beadStyle = (state: 'prayed' | 'current' | 'pending', size: number): CSSProperties => ({
+  // Estilo de una cuenta todavía no rezada (las rezadas son rosas).
+  //   pendiente → blanco con borde · actual → borde rojo + aro
+  const beadStyle = (state: 'current' | 'pending', size: number): CSSProperties => ({
     width: size,
     height: size,
     borderRadius: '9999px',
     boxSizing: 'border-box',
     flexShrink: 0,
-    ...(state === 'prayed'
-      ? { backgroundColor: '#7A5C22' }
-      : state === 'current'
-        ? { backgroundColor: '#ffffff', border: '1px solid #7A5C22', boxShadow: '0 0 0 4px rgba(122,92,34,0.18)' }
-        : { backgroundColor: '#ffffff', border: '1px solid #C9B994' }),
+    ...(state === 'current'
+      ? { backgroundColor: '#ffffff', border: '1.5px solid #a3262a', boxShadow: '0 0 0 4px rgba(163,38,42,0.16)' }
+      : { backgroundColor: '#ffffff', border: '1px solid #C9B994' }),
   })
 
   // Contenedor de la barra inferior: fijo al fondo de la columna (no se anima),
@@ -185,11 +187,9 @@ export default function RosaryV2Mobile({
     content = (
       <>
         {headerBand(singleDecade ? t('Una decena', 'One decade') : t('Santo Rosario', 'Holy Rosary'), '')}
-        <div className="mt-10 flex flex-col items-center text-center">
-          <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#8a6d2f]">
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#8a6d2f" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </div>
-          <h1 className="mt-6 text-[34px] font-medium">{singleDecade ? t('Rezaste una decena', 'You prayed one decade') : t('Rezaste el Santo Rosario', 'You prayed the Holy Rosary')}</h1>
+        <div className="mt-7 flex flex-col items-center text-center">
+          <FinalRose label={t('Repetir la lluvia de rosas', 'Replay the shower of roses')} onClick={onRose} />
+          <h1 className="mt-3 text-[34px] font-medium">{singleDecade ? t('Rezaste una decena', 'You prayed one decade') : t('Rezaste el Santo Rosario', 'You prayed the Holy Rosary')}</h1>
           <p className="mt-2 text-[18px] text-[var(--rv-ink-muted)]">{mysteryLabel} · {elapsed} {elapsed === 1 ? t('minuto', 'minute') : t('minutos', 'minutes')}</p>
         </div>
 
@@ -351,15 +351,17 @@ export default function RosaryV2Mobile({
       bar = barShell(
         <div className="mx-auto max-w-xl">
           {/* Rosario de la decena: ocupa el ancho del botón, cuentas con space-between */}
-          <div className="relative mb-3 flex w-full items-center justify-between">
+          <div className="relative mb-3 flex h-8 w-full items-center justify-between">
             {/* Hilo que une de la primera a la última cuenta, por detrás */}
             <div
               className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2"
               style={{ height: '1.5px', backgroundColor: '#CDBF9F' }}
             />
-            {/* Padre nuestro: cuenta grande a la izquierda */}
-            <span className="relative z-10 block" style={beadStyle(atPadre ? 'current' : 'prayed', 22)} />
-            {/* 10 Ave Marías a la derecha */}
+            {/* Padre nuestro: cuenta grande a la izquierda; rezada es una rosa blanca */}
+            <span className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center">
+              {atPadre ? <span className="block" style={beadStyle('current', 22)} /> : <Rose size={32} variant="small" color="white" className="rv-rose-bloom" />}
+            </span>
+            {/* 10 Ave Marías a la derecha; cada una rezada es una rosa roja */}
             {Array.from({ length: 10 }).map((_, i) => {
               const state: 'prayed' | 'current' | 'pending' =
                 i < beadsFilled ? 'prayed'
@@ -369,9 +371,10 @@ export default function RosaryV2Mobile({
                 <span
                   key={i}
                   data-testid={i < beadsFilled ? 'v2-bead-filled' : undefined}
-                  className="relative z-10 block"
-                  style={beadStyle(state, 15)}
-                />
+                  className="relative z-10 flex h-[25px] w-[25px] shrink-0 items-center justify-center"
+                >
+                  {state === 'prayed' ? <Rose size={25} variant="small" className="rv-rose-bloom" /> : <span className="block" style={beadStyle(state, 15)} />}
+                </span>
               )
             })}
           </div>
