@@ -60,6 +60,7 @@ import { useRosaryAnalytics } from './hooks/useRosaryAnalytics'
 import { V2_WEEKDAYS, v2SegmentOf } from './v2shared'
 import RosaryV2Desktop from './components/v2/RosaryV2Desktop'
 import RosaryV2Mobile from './components/v2/RosaryV2Mobile'
+import RoseConfetti from './components/RoseConfetti'
 import DesktopSplash from './components/desktop/DesktopSplash'
 import DesktopDivinaMisericordia from './components/desktop/DesktopDivinaMisericordia'
 import DesktopSieteDolores from './components/desktop/DesktopSieteDolores'
@@ -149,6 +150,8 @@ export default function App() {
   }, [showMeditaciones])
 
   const [v2PapaOpen, setV2PapaOpen] = useState(false)
+  const [roseBurst, setRoseBurst] = useState(0)
+  const replayRoses = () => setRoseBurst((n) => n + 1)
 
   const [idioma, setIdioma] = useState<'es' | 'en'>(() => {
     if (typeof window === 'undefined') return 'es'
@@ -758,6 +761,7 @@ export default function App() {
           onBack={back}
           onGoToStepId={goToStepId}
           onRestart={restart}
+          onRose={replayRoses}
           onStartLitany={startLitanyFromFinal}
           onOpenPapa={openPapaIntentions}
           papaOpen={v2PapaOpen}
@@ -789,10 +793,13 @@ export default function App() {
         advance={advance}
         back={back}
         restart={restart}
+        onRose={replayRoses}
         startLitanyFromFinal={startLitanyFromFinal}
         openPapaIntentions={openPapaIntentions}
       />
     ) : null}
+
+    {screen.kind === 'done' ? <RoseConfetti burst={roseBurst} /> : null}
 
     {/* ── Desktop Splash Layout ────────────────────────────── */}
     {screen.kind === 'splash' ? (

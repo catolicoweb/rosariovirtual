@@ -3,6 +3,7 @@ import { PADRE_NUESTRO, AVE_MARIA, GLORIA, ORACION_FATIMA } from '../../data/pra
 import { MYSTERY_NAMES } from '../../data/mystery'
 import { SIGN_OF_CROSS_EN_PARAGRAPHS } from '../../data/intencionesDelPapa'
 import { v2SegmentOf, v2RemainingMin, v2MysteryHeading } from '../../v2shared'
+import FinalRose from '../FinalRose'
 import { RosaryProgress, type BeadState } from '../RosaryProgress'
 
 // Maps the v2 progress onto the ornate 55-bead rosary graphic (5 decades ×
@@ -64,6 +65,7 @@ type Props = {
   onBack: () => void
   onGoToStepId: (id: string) => void
   onRestart: () => void
+  onRose: () => void
   onStartLitany: () => void
   onOpenPapa: () => void
   papaOpen: boolean
@@ -113,6 +115,7 @@ export default function RosaryV2Desktop(props: Props) {
         medal={rosary.medal}
         tail={rosary.tail}
         cross={rosary.cross}
+        roses
         onAdvance={props.onAdvance}
         onBack={props.onBack}
         centerEyebrow={mysteryLabel}
@@ -145,10 +148,8 @@ export default function RosaryV2Desktop(props: Props) {
   if (kind === 'done') {
     center = (
       <div className="mx-auto flex max-w-xl flex-col items-center text-center">
-        <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#8a6d2f]">
-          <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#8a6d2f" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        </div>
-        <h1 className="mt-6 text-[36px] font-medium">{props.singleDecade ? t('Rezaste una decena', 'You prayed one decade') : t('Rezaste el Santo Rosario', 'You prayed the Holy Rosary')}</h1>
+        <FinalRose label={t('Repetir la lluvia de rosas', 'Replay the shower of roses')} onClick={props.onRose} />
+        <h1 className="mt-3 text-[36px] font-medium">{props.singleDecade ? t('Rezaste una decena', 'You prayed one decade') : t('Rezaste el Santo Rosario', 'You prayed the Holy Rosary')}</h1>
         <p className="mt-2 text-[18px] text-[var(--rv-ink-muted)]">{mysteryLabel} · {props.elapsed} {props.elapsed === 1 ? t('minuto', 'minute') : t('minutos', 'minutes')}</p>
         {!props.singleDecade && (props.ofrecerLetanias || props.ofrecerPapa) ? (
           <div className="mt-8 w-full">
