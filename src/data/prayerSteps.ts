@@ -1,8 +1,12 @@
 import {
+  APOSTLES_CREED_EN_PARAGRAPHS,
   AVE_MARIA_TEXT,
   GLORIA_TEXT,
+  GLORY_BE_EN_TEXT,
+  HAIL_HOLY_QUEEN_EN_PARAGRAPHS,
   ORACION_FATIMA_TEXT,
   PADRE_NUESTRO_TEXT,
+  SIGN_OF_CROSS_EN_PARAGRAPHS,
   type SequenceConfig,
 } from './intencionesDelPapa'
 
@@ -208,3 +212,29 @@ export function buildStepsSingleDecade(): Step[] {
 }
 
 export const stepsV2: Step[] = buildStepsV2()
+
+const TEXT_STEPS_EN: Record<string, { title?: string; paragraphs: string[] }> = {
+  // Same four-paragraph layout as inicioV2.
+  inicio: {
+    paragraphs: [
+      ...SIGN_OF_CROSS_EN_PARAGRAPHS,
+      'O God, come to my assistance.\nO Lord, make haste to help me.',
+      GLORY_BE_EN_TEXT,
+    ],
+  },
+  credo: { title: "Apostles' Creed", paragraphs: APOSTLES_CREED_EN_PARAGRAPHS },
+  'la-salve': { title: 'Hail Holy Queen', paragraphs: HAIL_HOLY_QUEEN_EN_PARAGRAPHS },
+}
+
+// English titles and texts for the rosary steps. Ids and order don't change, so
+// navigation and analytics are the same in both languages. The prayers inside a
+// sequence are translated on screen (prayerText in App).
+export function translateStepsEn(list: Step[]): Step[] {
+  return list.map((step) => {
+    if (step.kind === 'text') return { ...step, ...TEXT_STEPS_EN[step.id] }
+    if (step.id === 'tres-avemarias') {
+      return { ...step, sequence: { ...step.sequence, title: '3 Hail Marys', intro: 'For faith, hope and charity.' } }
+    }
+    return step
+  })
+}

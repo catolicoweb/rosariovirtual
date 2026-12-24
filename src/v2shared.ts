@@ -2,11 +2,25 @@
 // component. No React, no app state — just the progress/time/label model.
 
 export const V2_SEGMENT_MIN = [4, 3, 3, 3, 3, 3, 1] // ≈ 20 min total; 7 segments
-export const V2_ORDINALES = ['PRIMER', 'SEGUNDO', 'TERCER', 'CUARTO', 'QUINTO']
-export const V2_MYSTERY_ADJ: Record<string, string> = {
+const V2_ORDINALES = ['PRIMER', 'SEGUNDO', 'TERCER', 'CUARTO', 'QUINTO']
+const V2_MYSTERY_ADJ: Record<string, string> = {
   luminosos: 'LUMINOSO', gozosos: 'GOZOSO', dolorosos: 'DOLOROSO', gloriosos: 'GLORIOSO',
 }
-export const V2_WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+const V2_ORDINALES_EN = ['FIRST', 'SECOND', 'THIRD', 'FOURTH', 'FIFTH']
+const V2_MYSTERY_ADJ_EN: Record<string, string> = {
+  luminosos: 'LUMINOUS', gozosos: 'JOYFUL', dolorosos: 'SORROWFUL', gloriosos: 'GLORIOUS',
+}
+export const V2_WEEKDAYS = {
+  es: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+}
+
+// "PRIMER MISTERIO GOZOSO" / "FIRST JOYFUL MYSTERY"
+export function v2MysteryHeading(idioma: 'es' | 'en', mysteryId: string, num: number): string {
+  return idioma === 'en'
+    ? `${V2_ORDINALES_EN[num - 1]} ${V2_MYSTERY_ADJ_EN[mysteryId]} MYSTERY`
+    : `${V2_ORDINALES[num - 1]} MISTERIO ${V2_MYSTERY_ADJ[mysteryId]}`
+}
 
 // 0 = opening (inicio/credo/3 Ave Marías), 1..5 = mysteries, 6 = closing (Salve).
 export function v2SegmentOf(stepId: string | undefined): number {

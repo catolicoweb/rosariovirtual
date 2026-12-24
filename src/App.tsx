@@ -52,8 +52,8 @@ import portadaGozososJpg from './assets/portada-gozosos-nacimiento.jpg'
 import portadaDolorososJpg from './assets/portada-dolorosos-crucifixion.jpg'
 import portadaGloriososJpg from './assets/portada-gloriosos-resurreccion.jpg'
 import portadaLuminososJpg from './assets/portada-luminosos-eucaristia.jpg'
-import { getMysteryOfDay, MYSTERIES, type MysteryId } from './data/mystery'
-import { buildStepsV2, buildStepsSingleDecade } from './data/prayerSteps'
+import { getMysteryOfDay, MYSTERIES, MYSTERY_LABELS_EN, type MysteryId } from './data/mystery'
+import { buildStepsV2, buildStepsSingleDecade, translateStepsEn } from './data/prayerSteps'
 import { type Screen, v2DeepLinkScreen } from './screen'
 import GlobalMenu from './components/GlobalMenu'
 import { useRosaryAnalytics } from './hooks/useRosaryAnalytics'
@@ -94,11 +94,6 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem('rv_v2_fatima', fatimaJaculatoria ? '1' : '0') } catch { /* noop */ } }, [fatimaJaculatoria])
   useEffect(() => { try { localStorage.setItem('rv_v2_letanias', ofrecerLetanias ? '1' : '0') } catch { /* noop */ } }, [ofrecerLetanias])
   useEffect(() => { try { localStorage.setItem('rv_v2_papa', ofrecerPapa ? '1' : '0') } catch { /* noop */ } }, [ofrecerPapa])
-
-  const activeSteps = useMemo(() => {
-    if (singleDecade) return buildStepsSingleDecade()
-    return buildStepsV2({ inicioTradicional })
-  }, [inicioTradicional, singleDecade])
 
   const [screen, setScreen] = useState<Screen>(() => {
     if (typeof window !== 'undefined' && window.location.pathname.endsWith('/divinamisericordia')) {
@@ -169,6 +164,11 @@ export default function App() {
       return 'es'
     }
   })
+
+  const activeSteps = useMemo(() => {
+    const list = singleDecade ? buildStepsSingleDecade() : buildStepsV2({ inicioTradicional })
+    return idioma === 'en' ? translateStepsEn(list) : list
+  }, [inicioTradicional, singleDecade, idioma])
 
   // Analytics (GA4): refs de estado del intento, trackEvent, startAttempt y los
   // efectos de abandono/reanudación. navigate() dispara los milestones usando
@@ -277,6 +277,7 @@ export default function App() {
       } else if (window.location.pathname.endsWith('/sietedolores')) {
         setScreen({ kind: 'standalone', prayerId: 'siete-dolores', stepIndex: 0 })
       } else {
+        leaveSingleDecade()
         setScreen({ kind: 'splash' })
       }
     }
@@ -510,6 +511,7 @@ export default function App() {
     timeoutRef.current = window.setTimeout(() => {
       const target = pendingRef.current
       pendingRef.current = null
+      if ((target ?? next).kind === 'splash') leaveSingleDecade()
       setScreen(target ?? next)
       setIsFadingOut(false)
     }, 300)
@@ -519,13 +521,18 @@ export default function App() {
     navigate(computeNext(screen))
   }
 
+  // Back on the home screen, "Iniciar Rosario" must start the full rosary again.
+  function leaveSingleDecade() {
+    singleDecadeRef.current = false
+    setSingleDecade(false)
+  }
+
   function restart() {
     pendingRef.current = null
     if (timeoutRef.current) window.clearTimeout(timeoutRef.current)
     setIsFadingOut(false)
     firedMilestonesRef.current.clear()
-    singleDecadeRef.current = false
-    setSingleDecade(false)
+    leaveSingleDecade()
     setScreen({ kind: 'splash' })
   }
 
@@ -684,12 +691,7 @@ export default function App() {
     luminosos: portadaLuminososJpg,
   }[mystery.id]
 
-  const mysteryLabelEn = {
-    gozosos: 'Joyful Mysteries',
-    dolorosos: 'Sorrowful Mysteries',
-    gloriosos: 'Glorious Mysteries',
-    luminosos: 'Luminous Mysteries',
-  }[mystery.id]
+  const mysteryLabelEn = MYSTERY_LABELS_EN[mystery.id]
 
   const todayLabel = useMemo(() => {
     const d = new Date()
@@ -739,8 +741,9 @@ export default function App() {
           stepIndex={screen.kind === 'step' ? screen.stepIndex : 0}
           sequenceIndex={screen.kind === 'step' ? screen.sequenceIndex : 0}
           activeSteps={activeSteps}
+          idioma={idioma}
           mysteryId={mystery.id}
-          mysteryLabel={mystery.label}
+          mysteryLabel={idioma === 'en' ? mysteryLabelEn : mystery.label}
           coverImg={coverImgSrc}
           cita={dNum > 0 ? (CITAS_BIBLICAS[mystery.id]?.[dNum] ?? '') : ''}
           meditation={dNum > 0 && showMeditaciones ? meditacionAt(idioma, mystery.id, dNum, dBeads) : null}
@@ -759,8 +762,8 @@ export default function App() {
           onOpenPapa={openPapaIntentions}
           papaOpen={v2PapaOpen}
           onClosePapa={() => setV2PapaOpen(false)}
-          tomorrowLabel={dTomorrow.label}
-          tomorrowDay={V2_WEEKDAYS[new Date(Date.now() + 86_400_000).getDay()]}
+          tomorrowLabel={idioma === 'en' ? MYSTERY_LABELS_EN[dTomorrow.id] : dTomorrow.label}
+          tomorrowDay={V2_WEEKDAYS[idioma][new Date(Date.now() + 86_400_000).getDay()]}
         />
       )
     })() : null}
@@ -849,12 +852,7 @@ export default function App() {
       >
           {screen.kind === 'splash' ? (
             <Splash
-              mysteryLabel={idioma === 'en' ? {
-                gozosos: 'Joyful Mysteries',
-                dolorosos: 'Sorrowful Mysteries',
-                gloriosos: 'Glorious Mysteries',
-                luminosos: 'Luminous Mysteries',
-              }[mystery.id] : mystery.label}
+              mysteryLabel={idioma === 'en' ? mysteryLabelEn : mystery.label}
               mysteryDays={idioma === 'en' ? {
                 gozosos: 'Mondays and Saturdays',
                 dolorosos: 'Tuesdays and Fridays',

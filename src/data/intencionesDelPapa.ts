@@ -150,3 +150,13 @@ export const APOSTLES_CREED_EN_PARAGRAPHS = [
   'And in Jesus Christ, His only Son, our Lord, who was conceived by the Holy Spirit, born of the Virgin Mary, suffered under Pontius Pilate, was crucified, died, and was buried. He descended into hell; on the third day He rose again from the dead; He ascended into heaven, and is seated at the right hand of God, the Father Almighty; from thence He shall come to judge the living and the dead.',
   'I believe in the Holy Spirit, the Holy Catholic Church, the communion of saints, the forgiveness of sins, the resurrection of the body, and life everlasting. Amen.',
 ]
+
+export const HAIL_HOLY_QUEEN_EN_PARAGRAPHS = [
+  'Hail, Holy Queen, Mother of Mercy,\nour life, our sweetness, and our hope.',
+  'Hail, Holy Queen.',
+  'To thee do we cry, poor banished children of Eve;\nto thee do we send up our sighs,\nmourning and weeping in this valley of tears.',
+  'Turn then, most gracious Advocate,\nthine eyes of mercy toward us;\nand after this our exile,\nshow unto us the blessed fruit of thy womb, Jesus.',
+  'O clement, O loving, O sweet Virgin Mary.',
+  'Pray for us, O holy Mother of God,\nthat we may be made worthy\nof the promises of Christ.',
+  'Amen.',
+]
