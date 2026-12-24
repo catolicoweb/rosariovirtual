@@ -505,10 +505,6 @@ export default function App() {
   // abrir en medio de otro rezo, así que el intento nuevo se cuenta desde cualquier pantalla.
   function openPrayer(prayerId: StandalonePrayerId, source: 'menu' | 'oraciones') {
     if (pendingRef.current || isFadingOut) return
-    if (screen.kind === 'standalone' && screen.prayerId === prayerId) {
-      navigate({ kind: 'standalone', prayerId, stepIndex: 0 }) // la misma, desde el principio: no es otro intento
-      return
-    }
     firedMilestonesRef.current.clear()
     if (prayerId === 'divina-misericordia') startAttempt('coronilla')
     else if (prayerId === 'siete-dolores') startAttempt('siete_dolores')

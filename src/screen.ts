@@ -41,3 +41,9 @@ export function v2DeepLinkScreen(): Screen | null {
   } catch { /* noop */ }
   return null
 }
+
+// ¿Hay un rezo empezado? En la primera pantalla todavía no hay nada que perder.
+export function hasProgress(screen: Screen): boolean {
+  if (screen.kind === 'step') return screen.stepIndex > 0 || screen.sequenceIndex > 0
+  return screen.kind === 'standalone' && screen.stepIndex > 0
+}

@@ -1,8 +1,9 @@
-import type { Dispatch, ReactNode, SetStateAction } from 'react'
+import { useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { getMysteryOfDay, MYSTERIES, MYSTERY_LABELS_EN, type Mystery, type MysteryId } from '../data/mystery'
 import { OTRAS_ORACIONES } from '../data/otrasOraciones'
-import type { Screen, StandalonePrayerId } from '../screen'
+import { hasProgress, type Screen, type StandalonePrayerId } from '../screen'
 import Chevron from './Chevron'
+import ConfirmarCambio from './ConfirmarCambio'
 
 export type MenuTab = 'ajustes' | 'oraciones'
 
@@ -80,25 +81,40 @@ export default function GlobalMenu({
   ofrecerLetanias, setOfrecerLetanias,
   ofrecerPapa, setOfrecerPapa,
 }: GlobalMenuProps) {
+  // Lo elegido con un rezo empezado, a la espera de que la persona confirme el cambio.
+  const [pendingChange, setPendingChange] = useState<{ apply: () => void } | null>(null)
   if (!open) return null
   const t = (es: string, en: string) => (idioma === 'en' ? en : es)
   const today = new Date()
   const todayId = getMysteryOfDay(today).id
   const [destacada, ...resto] = OTRAS_ORACIONES
 
-  const goToPrayer = (prayerId: StandalonePrayerId) => {
-    onSelectPrayer(prayerId)
+  const close = () => {
+    setPendingChange(null)
     setGlobalMenuOpen(false)
   }
+  const change = (apply: () => void) => {
+    const applyAndClose = () => { apply(); close() }
+    if (hasProgress(screen)) setPendingChange({ apply: applyAndClose })
+    else applyAndClose()
+  }
+  // Elegir lo que ya se está rezando no cambia nada: se vuelve al rezo.
+  const goToPrayer = (prayerId: StandalonePrayerId) => {
+    if (screen.kind === 'standalone' && screen.prayerId === prayerId) return close()
+    change(() => onSelectPrayer(prayerId))
+  }
   const pickMystery = (id: MysteryId) => {
-    setMystery(MYSTERIES[id])
-    setIsManuallySelected(true)
-    if (screen.kind !== 'splash') navigate({ kind: 'splash' })
-    setGlobalMenuOpen(false)
+    if (screen.kind === 'step' && mystery.id === id) return close()
+    change(() => {
+      setMystery(MYSTERIES[id])
+      setIsManuallySelected(true)
+      if (screen.kind !== 'splash') navigate({ kind: 'splash' })
+    })
   }
 
   return (
     <>
+      {pendingChange ? <ConfirmarCambio idioma={idioma} onStay={close} onLeave={pendingChange.apply} /> : null}
       {/* Desktop click-outside backdrop */}
       <div className="fixed inset-0 z-40 hidden md:block" onClick={() => setGlobalMenuOpen(false)} />
       <div className="fixed inset-0 z-50 flex flex-col bg-white md:inset-auto md:right-8 md:top-14 md:max-h-[calc(100vh-5rem)] md:w-[400px] md:overflow-hidden md:rounded-xl md:border md:border-[var(--rv-border)] md:shadow-2xl">

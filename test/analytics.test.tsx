@@ -285,6 +285,47 @@ describe('Menú con pestañas', () => {
   })
 })
 
+describe('Aviso al cambiar de oración', () => {
+  const elegir = (re: RegExp) => { clickButton(/^Menú$/); clickButton(/^Otras Oraciones$/); clickButton(re) }
+
+  it('con el Rosario empezado pregunta, y "Seguir rezando" no cambia nada', () => {
+    renderApp()
+    clickAdvance(); clickAdvance()
+    elegir(/^Coronilla/)
+    expect(screen.getByRole('alertdialog').textContent).toMatch(/¿Cambiar de oración\?/)
+    clickButton(/^Seguir rezando$/)
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(named('rosary_start')).toHaveLength(1)
+    elegir(/^Coronilla/)
+    clickButton(/^Cambiar$/)
+    expect(window.location.pathname).toBe('/divinamisericordia')
+    expect(named('rosary_start')).toHaveLength(2)
+  })
+
+  it('también pregunta al elegir otros misterios, pero no los que ya se rezan', () => {
+    renderApp('/?flow=v2&screen=decena')
+    clickButton(/^Menú$/); clickButton(/^Otras Oraciones$/)
+    const actual = screen.getAllByRole('button', { pressed: true }).find((b) => /·|Jue/.test(b.textContent ?? ''))!
+    act(() => { fireEvent.click(actual) })
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Otras Oraciones$/ })).toBeNull()
+    elegir(/^Coronilla/)
+    clickButton(/^Seguir rezando$/)
+    clickButton(/^Menú$/); clickButton(/^Otras Oraciones$/)
+    const otro = screen.getAllByRole('button', { pressed: false }).find((b) => /^(Gozosos|Dolorosos|Gloriosos|Luminosos)/.test(b.textContent ?? ''))!
+    act(() => { fireEvent.click(otro) })
+    expect(screen.getByRole('alertdialog')).toBeTruthy()
+  })
+
+  it('no pregunta si todavía no se avanzó', () => {
+    renderApp()
+    clickAdvance()
+    elegir(/^Coronilla/)
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(window.location.pathname).toBe('/divinamisericordia')
+  })
+})
+
 describe('Rosario en compu', () => {
   it('muestra la imagen del misterio y los nombres de los cinco misterios', () => {
     renderApp('/?flow=v2&screen=decena')
