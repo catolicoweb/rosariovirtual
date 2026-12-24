@@ -203,6 +203,15 @@ describe('Landings por URL', () => {
   })
 })
 
+describe('Coronilla de la Divina Misericordia', () => {
+  it('muestra el Credo completo también en v2, aunque el rosario v2 no lo incluya', () => {
+    renderAppV2('/divinamisericordia')
+    clickAdvance() // señal de la cruz → Credo
+    // Una vez en la vista de celular y otra en la de escritorio.
+    expect(screen.getAllByText(/Creo en Dios, Padre Todopoderoso/)).toHaveLength(2)
+  })
+})
+
 describe('litany_start', () => {
   it('7a. letanías dentro del rosario → litany_start source "rosario"', () => {
     renderApp()

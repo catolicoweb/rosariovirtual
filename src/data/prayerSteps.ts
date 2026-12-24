@@ -98,6 +98,19 @@ const quintoMisterioDecada: SequenceConfig = {
   ],
 }
 
+// Exported on its own because the Divine Mercy chaplet also prays it, whatever
+// the opening of the rosary is.
+export const credoStep: TextStep = {
+  id: 'credo',
+  kind: 'text',
+  title: 'Credo',
+  paragraphs: [
+    'Creo en Dios, Padre Todopoderoso, Creador del cielo y de la tierra.',
+    'Creo en Jesucristo, su único Hijo, Nuestro Señor, que fue concebido por obra y gracia del Espíritu Santo, nació de Santa María Virgen, padeció bajo el poder de Poncio Pilato fue crucificado, muerto y sepultado, descendió a los infiernos, al tercer día resucitó de entre los muertos, subió a los cielos y está sentado a la derecha de Dios, Padre todopoderoso. Desde allí ha de venir a juzgar a vivos y muertos.',
+    'Creo en el Espíritu Santo, la santa Iglesia católica, la comunión de los santos, el perdón de los pecados, la resurrección de la carne y la vida eterna. Amén.',
+  ],
+}
+
 export const steps: Step[] = [
   {
     id: 'inicio',
@@ -107,16 +120,7 @@ export const steps: Step[] = [
       'En el nombre del Padre, del Hijo y del Espíritu Santo. Amén.',
     ],
   },
-  {
-    id: 'credo',
-    kind: 'text',
-    title: 'Credo',
-    paragraphs: [
-      'Creo en Dios, Padre Todopoderoso, Creador del cielo y de la tierra.',
-      'Creo en Jesucristo, su único Hijo, Nuestro Señor, que fue concebido por obra y gracia del Espíritu Santo, nació de Santa María Virgen, padeció bajo el poder de Poncio Pilato fue crucificado, muerto y sepultado, descendió a los infiernos, al tercer día resucitó de entre los muertos, subió a los cielos y está sentado a la derecha de Dios, Padre todopoderoso. Desde allí ha de venir a juzgar a vivos y muertos.',
-      'Creo en el Espíritu Santo, la santa Iglesia católica, la comunión de los santos, el perdón de los pecados, la resurrección de la carne y la vida eterna. Amén.',
-    ],
-  },
+  credoStep,
   {
     id: 'intenciones-del-papa',
     kind: 'sequence',
@@ -239,9 +243,8 @@ const tresAveMariasV2: SequenceStep = {
 }
 
 export function buildStepsV2(settings: V2Settings = DEFAULT_V2_SETTINGS): Step[] {
-  const credo = steps.find((s) => s.id === 'credo')!
   const opening: Step[] = settings.inicioTradicional
-    ? [inicioV2, credo, tresAveMariasV2]
+    ? [inicioV2, credoStep, tresAveMariasV2]
     : [inicioV2]
   const misterios = steps
     .filter((s) => MISTERIO_IDS.includes(s.id))

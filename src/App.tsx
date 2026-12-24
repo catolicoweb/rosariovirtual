@@ -1071,7 +1071,6 @@ export default function App() {
         stepIndex={screen.stepIndex}
         idioma={idioma}
         latinPrayers={latinPrayers}
-        activeSteps={activeSteps}
         isFadingOut={isFadingOut}
         dmModel={dmModel}
         advance={advance}
@@ -1177,7 +1176,6 @@ export default function App() {
           {screen.kind === 'standalone' ? (
             <MobileStandalone
               screen={screen}
-              activeSteps={activeSteps}
               idioma={idioma}
               latinPrayers={latinPrayers}
               showPrayerExpanded={showPrayerExpanded}

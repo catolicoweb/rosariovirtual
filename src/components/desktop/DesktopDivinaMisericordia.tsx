@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import type { Dispatch, SetStateAction } from 'react'
 import { RosaryProgress } from '../RosaryProgress'
 import type { RosaryModel } from './DesktopStep'
-import type { Step } from '../../data/prayerSteps'
+import { credoStep } from '../../data/prayerSteps'
 import {
   AVE_MARIA_TEXT, AVE_MARIA_LATIN_TEXT, GLORIA_LATIN_TEXT,
   SIGNUM_CRUCIS_PARAGRAPHS, CREDO_LATIN_PARAGRAPHS,
@@ -19,7 +19,6 @@ type DesktopDivinaMisericordiaProps = {
   stepIndex: number
   idioma: 'es' | 'en'
   latinPrayers: boolean
-  activeSteps: Step[]
   isFadingOut: boolean
   dmModel: RosaryModel
   advance: () => void
@@ -32,7 +31,6 @@ export default function DesktopDivinaMisericordia({
   stepIndex,
   idioma,
   latinPrayers,
-  activeSteps,
   isFadingOut,
   dmModel,
   advance,
@@ -41,8 +39,6 @@ export default function DesktopDivinaMisericordia({
 }: DesktopDivinaMisericordiaProps) {
   const si = stepIndex
   const t = (es: string, en: string) => (idioma === 'en' ? en : es)
-  const credoEsParas =
-    (activeSteps.find((s): s is Extract<typeof s, { kind: 'text' }> => s.kind === 'text' && s.id === 'credo')?.paragraphs) ?? []
   const decadeImages = [
     divinaMisericordiaHuertoJpg,
     divinaMisericordiaFlagelacionJpg,
@@ -63,7 +59,7 @@ export default function DesktopDivinaMisericordia({
       : ['Por la señal de la Santa Cruz, de nuestros enemigos, líbranos Señor, Dios nuestro.', 'En el nombre del Padre, del Hijo y del Espíritu Santo. Amén.']
   } else if (si === 1) {
     title = latinPrayers ? 'Credo' : t('Credo', "Apostles' Creed")
-    paras = latinPrayers ? CREDO_LATIN_PARAGRAPHS : idioma === 'en' ? APOSTLES_CREED_EN_PARAGRAPHS : credoEsParas
+    paras = latinPrayers ? CREDO_LATIN_PARAGRAPHS : idioma === 'en' ? APOSTLES_CREED_EN_PARAGRAPHS : credoStep.paragraphs
   } else if (si === 2) {
     title = t('Ave María', 'Hail Mary')
     paras = [(latinPrayers ? AVE_MARIA_LATIN_TEXT : idioma === 'en' ? HAIL_MARY_EN_TEXT : AVE_MARIA_TEXT)]
