@@ -103,6 +103,9 @@ export default function DesktopSieteDolores({
     sdParas = ['María, que fuiste concebida sin pecado y sufriste por nosotros, ruega por nosotros.']
   }
 
+  // The name of each sorrow is a heading like a mystery's, not a prayer title.
+  const isDolorName = si >= 6 && si <= 82 && (si - 6) % 11 === 0
+
   const sdMenuSections = [
     { label: 'Inicio', num: null as string | null, range: [0, 5] as [number, number] },
     { label: SIETE_DOLORES_DATA[0].titulo, num: 'I', range: [6, 16] as [number, number] },
@@ -184,7 +187,7 @@ export default function DesktopSieteDolores({
             <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--rv-ink-muted)]">
               {sdSectionLabel}
             </p>
-            <h2 className={`text-[42px] font-medium leading-tight ${sdCita || sdNote ? 'mb-2' : 'mb-6'}`}>{sdTitle}</h2>
+            <h2 className={`${isDolorName ? 'text-[42px] font-medium leading-tight' : 'text-[28px] font-semibold uppercase leading-tight tracking-[0.08em] text-[#8a6d2f]'} ${sdCita || sdNote ? 'mb-2' : 'mb-6'}`}>{sdTitle}</h2>
             {sdCita ? (
               <p className="mb-6 text-[15px] text-[var(--rv-rubric)]">{sdCita}</p>
             ) : sdNote ? (
@@ -192,7 +195,7 @@ export default function DesktopSieteDolores({
             ) : null}
             <hr className="mb-8 border-[var(--rv-border)]" />
             {sdParas.map((p, i) => (
-              <p key={i} className={`mb-5 whitespace-pre-line text-justify text-[20px] leading-relaxed${si >= 6 && si <= 82 && (si - 6) % 11 === 0 ? ' italic' : ''}`}>
+              <p key={i} className={`mb-5 whitespace-pre-line text-justify text-[20px] leading-relaxed${isDolorName ? ' italic' : ''}`}>
                 {p}
               </p>
             ))}

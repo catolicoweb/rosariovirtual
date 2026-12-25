@@ -4,10 +4,6 @@ import AppShell from './components/AppShell'
 import RosaryRail from './components/RosaryRail'
 import { type BeadState } from './components/RosaryProgress'
 import Splash from './components/Splash'
-import misteriosDolorososJpg from './assets/misterios-dolorosos.jpg'
-import misteriosGloriososJpg from './assets/misterios-gloriosos.jpg'
-import misteriosGozososJpg from './assets/misterios-gozosos.jpg'
-import misteriosLuminososJpg from './assets/misterios-luminosos.jpg'
 import oracionHuertoJpg from './assets/oracion-huerto.jpg'
 import flagelacionJpg from './assets/flagelacion.jpg'
 import coronacionJpg from './assets/coronacion.jpg'
@@ -52,11 +48,14 @@ import portadaGozososJpg from './assets/portada-gozosos-nacimiento.jpg'
 import portadaDolorososJpg from './assets/portada-dolorosos-crucifixion.jpg'
 import portadaGloriososJpg from './assets/portada-gloriosos-resurreccion.jpg'
 import portadaLuminososJpg from './assets/portada-luminosos-eucaristia.jpg'
-import { getMysteryOfDay, MYSTERIES, MYSTERY_LABELS_EN, type MysteryId } from './data/mystery'
+import { getMysteryOfDay, MYSTERY_LABELS_EN, type MysteryId } from './data/mystery'
 import { buildStepsV2, buildStepsSingleDecade, translateStepsEn } from './data/prayerSteps'
-import { type Screen, v2DeepLinkScreen } from './screen'
-import GlobalMenu from './components/GlobalMenu'
+import { type Screen, type StandalonePrayerId, screenFromPath, screenPath, v2DeepLinkScreen } from './screen'
+import HeaderBand from './components/HeaderBand'
+import GlobalMenu, { type MenuTab } from './components/GlobalMenu'
+import { OracionesDesktop, OracionesMobile } from './components/Oraciones'
 import { useRosaryAnalytics } from './hooks/useRosaryAnalytics'
+import { useCollapsedPrayers } from './hooks/useCollapsedPrayers'
 import { V2_WEEKDAYS, v2SegmentOf } from './v2shared'
 import RosaryV2Desktop from './components/v2/RosaryV2Desktop'
 import RosaryV2Mobile from './components/v2/RosaryV2Mobile'
@@ -97,12 +96,8 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem('rv_v2_papa', ofrecerPapa ? '1' : '0') } catch { /* noop */ } }, [ofrecerPapa])
 
   const [screen, setScreen] = useState<Screen>(() => {
-    if (typeof window !== 'undefined' && window.location.pathname.endsWith('/divinamisericordia')) {
-      return { kind: 'standalone', prayerId: 'divina-misericordia', stepIndex: 0 }
-    }
-    if (typeof window !== 'undefined' && window.location.pathname.endsWith('/sietedolores')) {
-      return { kind: 'standalone', prayerId: 'siete-dolores', stepIndex: 0 }
-    }
+    const fromPath = typeof window !== 'undefined' ? screenFromPath(window.location.pathname) : null
+    if (fromPath) return fromPath
     const deep = typeof window !== 'undefined' ? v2DeepLinkScreen() : null
     if (deep) return deep
     return { kind: 'splash' }
@@ -150,6 +145,10 @@ export default function App() {
   }, [showMeditaciones])
 
   const [v2PapaOpen, setV2PapaOpen] = useState(false)
+  const prayerFold = useCollapsedPrayers()
+  // Celular: rezar con el rosario a la vista y sin el texto de las oraciones.
+  const [simpleMode, setSimpleMode] = useState<boolean>(() => readBool('rv_simple_mode', false))
+  useEffect(() => { try { localStorage.setItem('rv_simple_mode', simpleMode ? '1' : '0') } catch { /* noop */ } }, [simpleMode])
   const [roseBurst, setRoseBurst] = useState(0)
   const replayRoses = () => setRoseBurst((n) => n + 1)
 
@@ -178,11 +177,12 @@ export default function App() {
   // estos refs y trackEvent.
   const {
     trackEvent,
+    trackSimpleModeToggle,
     startAttempt,
     firedMilestonesRef,
     rosaryTypeRef,
     rosaryStartTimeRef,
-  } = useRosaryAnalytics({ mystery, idioma, activeSteps, screen })
+  } = useRosaryAnalytics({ mystery, idioma, activeSteps, screen, simpleMode })
 
   const [latinPrayers, setLatinPrayers] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
@@ -240,45 +240,39 @@ export default function App() {
       return q.get('flow') === 'v2' && q.get('screen') === 'ajustes'
     } catch { return false }
   })
-  const [menuMysteriesOpen, setMenuMysteriesOpen] = useState(false)
-  const [menuPrayersOpen, setMenuPrayersOpen] = useState(false)
-  const [menuSettingsOpen, setMenuSettingsOpen] = useState(true)
+  const [menuTab, setMenuTab] = useState<MenuTab>('ajustes')
+  const openMenu = (tab: MenuTab) => { setMenuTab(tab); setGlobalMenuOpen(true) }
 
   useEffect(() => {
     if (screen.kind === 'standalone' && screen.prayerId === 'divina-misericordia') {
       document.title = 'Coronilla de la Divina Misericordia - Rosario Virtual'
     } else if (screen.kind === 'standalone' && screen.prayerId === 'siete-dolores') {
       document.title = 'Rosario de los Siete Dolores - Rosario Virtual'
+    } else if (screen.kind === 'oraciones') {
+      document.title = 'Otras oraciones - Rosario Virtual'
     } else {
       document.title = 'Rosario Virtual - Reza el Rosario y la Coronilla de la Divina Misericordia'
     }
   }, [screen])
 
-  useEffect(() => {
-    const isDivinaMisericordia = screen.kind === 'standalone' && screen.prayerId === 'divina-misericordia'
-    const isSieteDolores = screen.kind === 'standalone' && screen.prayerId === 'siete-dolores'
-    const currentPath = window.location.pathname
-    const onDivinaPath = currentPath.endsWith('/divinamisericordia')
-    const onSieteDoloresPath = currentPath.endsWith('/sietedolores')
+  // Cada pantalla arranca arriba: en celulares chicos la home se scrollea para llegar a "Otras oraciones".
+  useEffect(() => { document.documentElement.scrollTop = 0 }, [screen.kind])
 
-    if (isDivinaMisericordia && !onDivinaPath) {
-      const base = currentPath.replace(/\/$/, '').replace(/\/sietedolores$/, '')
-      window.history.pushState(null, '', `${base}/divinamisericordia`)
-    } else if (isSieteDolores && !onSieteDoloresPath) {
-      const base = currentPath.replace(/\/$/, '').replace(/\/divinamisericordia$/, '')
-      window.history.pushState(null, '', `${base}/sietedolores`)
-    } else if (!isDivinaMisericordia && !isSieteDolores && (onDivinaPath || onSieteDoloresPath)) {
-      const base = currentPath.replace(/\/divinamisericordia$/, '').replace(/\/sietedolores$/, '') || '/'
-      window.history.pushState(null, '', base)
-    }
+  useEffect(() => {
+    const currentPath = window.location.pathname
+    const target = screenPath(screen)
+    const current = screenFromPath(currentPath)
+    const currentSuffix = current ? screenPath(current) : null
+    if (target === currentSuffix) return
+    const base = (currentSuffix ? currentPath.slice(0, -currentSuffix.length) : currentPath).replace(/\/$/, '')
+    window.history.pushState(null, '', target ? `${base}${target}` : base || '/')
   }, [screen])
 
   useEffect(() => {
     const handler = () => {
-      if (window.location.pathname.endsWith('/divinamisericordia')) {
-        setScreen({ kind: 'standalone', prayerId: 'divina-misericordia', stepIndex: 0 })
-      } else if (window.location.pathname.endsWith('/sietedolores')) {
-        setScreen({ kind: 'standalone', prayerId: 'siete-dolores', stepIndex: 0 })
+      const fromPath = screenFromPath(window.location.pathname)
+      if (fromPath) {
+        setScreen(fromPath)
       } else {
         leaveSingleDecade()
         setScreen({ kind: 'splash' })
@@ -292,6 +286,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== 'Space' && e.key !== ' ') return
+      if (globalMenuOpen) return
       const t = e.target as HTMLElement | null
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
       if (screen.kind === 'step') { e.preventDefault(); advance() }
@@ -299,7 +294,7 @@ export default function App() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen])
+  }, [screen, globalMenuOpen])
 
   const beadsModel = (() => {
     if (
@@ -362,7 +357,7 @@ export default function App() {
 
   function computeNext(prev: Screen): Screen {
     if (prev.kind === 'splash') return { kind: 'step', stepIndex: 0, sequenceIndex: 0 }
-    if (prev.kind === 'done') return prev
+    if (prev.kind === 'done' || prev.kind === 'oraciones') return prev
     if (prev.kind === 'standalone') {
       const maxIndex =
         prev.prayerId === 'letanias'
@@ -426,6 +421,7 @@ export default function App() {
 
   function computePrev(prev: Screen): Screen {
     if (prev.kind === 'splash') return prev
+    if (prev.kind === 'oraciones') return { kind: 'splash' }
     if (prev.kind === 'done') return { kind: 'step', stepIndex: activeSteps.length - 1, sequenceIndex: 0 }
     if (prev.kind === 'standalone') {
       if (prev.stepIndex <= 0) return { kind: 'splash' }
@@ -461,16 +457,7 @@ export default function App() {
 
     if (screen.kind === 'splash') {
       firedMilestonesRef.current.clear()
-      if (next.kind === 'step') {
-        startAttempt(singleDecadeRef.current ? 'decena' : 'santo_rosario')
-      } else if (next.kind === 'standalone' && next.prayerId === 'divina-misericordia') {
-        startAttempt('coronilla')
-      } else if (next.kind === 'standalone' && next.prayerId === 'siete-dolores') {
-        startAttempt('siete_dolores')
-      } else if (next.kind === 'standalone' && next.prayerId === 'letanias') {
-        rosaryTypeRef.current = 'letanias'
-        trackEvent('litany_start', { litany_source: 'menu' })
-      }
+      if (next.kind === 'step') startAttempt(singleDecadeRef.current ? 'decena' : 'santo_rosario')
     }
 
     // Santo Rosario milestones — fired on arrival so they don't depend on a final tap
@@ -518,6 +505,20 @@ export default function App() {
       setScreen(target ?? next)
       setIsFadingOut(false)
     }, 300)
+  }
+
+  // Empieza una oración desde el menú o la página de oraciones. El menú se puede
+  // abrir en medio de otro rezo, así que el intento nuevo se cuenta desde cualquier pantalla.
+  function openPrayer(prayerId: StandalonePrayerId, source: 'menu' | 'oraciones') {
+    if (pendingRef.current || isFadingOut) return
+    firedMilestonesRef.current.clear()
+    if (prayerId === 'divina-misericordia') startAttempt('coronilla')
+    else if (prayerId === 'siete-dolores') startAttempt('siete_dolores')
+    else if (prayerId === 'letanias') {
+      rosaryTypeRef.current = 'letanias'
+      trackEvent('litany_start', { litany_source: source })
+    }
+    navigate({ kind: 'standalone', prayerId, stepIndex: 0 })
   }
 
   function advance() {
@@ -573,18 +574,31 @@ export default function App() {
     navigate(computePrev(screen))
   }
 
-  const inCardHamburger = (
-    <button
-      type="button"
-      onClick={(e) => { e.stopPropagation(); setGlobalMenuOpen(true) }}
-      className="absolute right-3 top-3 z-10 p-2 text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)]"
-      aria-label={idioma === 'en' ? 'Menu' : 'Menú'}
-    >
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-      </svg>
-    </button>
-  )
+  // "Inicio tradicional" agrega pasos al principio: si se cambia en medio del
+  // Rosario hay que seguir en la misma oración, no en el mismo número de paso.
+  const changeInicioTradicional: typeof setInicioTradicional = (value) => {
+    const next = typeof value === 'function' ? value(inicioTradicional) : value
+    setInicioTradicional(next)
+    if (screen.kind !== 'step' || singleDecade) return
+    const id = activeSteps[screen.stepIndex]?.id
+    const stepIndex = buildStepsV2({ inicioTradicional: next }).findIndex((s) => s.id === id)
+    setScreen(stepIndex < 0 ? { kind: 'step', stepIndex: 0, sequenceIndex: 0 } : { ...screen, stepIndex })
+  }
+
+  // Dónde va la oración standalone, para la banda superior en celular.
+  const standaloneLabel = (() => {
+    if (screen.kind !== 'standalone') return ''
+    const en = idioma === 'en'
+    const si = screen.stepIndex
+    if (screen.prayerId === 'letanias') return en ? 'Litany of the Virgin' : 'Letanías a la Virgen'
+    if (screen.prayerId === 'salve') return en ? 'Hail Holy Queen' : 'La Salve'
+    const [first, last, total] = screen.prayerId === 'divina-misericordia' ? [4, 58, 5] : [6, 82, 7]
+    if (si < first) return en ? 'Opening prayers' : 'Oraciones iniciales'
+    if (si > last) return en ? 'Closing' : 'Cierre'
+    const n = Math.floor((si - first) / 11) + 1
+    if (screen.prayerId === 'siete-dolores') return en ? `Sorrow ${n} of ${total}` : `Dolor ${n} de ${total}`
+    return en ? `Decade ${n} of ${total}` : `Decena ${n} de ${total}`
+  })()
 
   // ── Desktop step view helpers ──────────────────────────────────
   const mysteryStepImages: Record<MysteryId, string[]> = {
@@ -679,13 +693,6 @@ export default function App() {
     return { loop, medal, tail, cross }
   })()
 
-  const coverImgSrc = {
-    gloriosos: misteriosGloriososJpg,
-    dolorosos: misteriosDolorososJpg,
-    gozosos: misteriosGozososJpg,
-    luminosos: misteriosLuminososJpg,
-  }[mystery.id]
-
   // Portada vertical (3:4) por grupo de misterios, para la home.
   const portadaV2 = {
     gozosos: portadaGozososJpg,
@@ -747,7 +754,7 @@ export default function App() {
           idioma={idioma}
           mysteryId={mystery.id}
           mysteryLabel={idioma === 'en' ? mysteryLabelEn : mystery.label}
-          coverImg={coverImgSrc}
+          mysteryImages={mysteryStepImages[mystery.id]}
           cita={dNum > 0 ? (CITAS_BIBLICAS[mystery.id]?.[dNum] ?? '') : ''}
           meditation={dNum > 0 && showMeditaciones ? meditacionAt(idioma, mystery.id, dNum, dBeads) : null}
           elapsed={dElapsed}
@@ -756,6 +763,7 @@ export default function App() {
           ofrecerLetanias={ofrecerLetanias}
           ofrecerPapa={ofrecerPapa}
           singleDecade={singleDecade}
+          prayerFold={prayerFold}
           prayerText={prayerText}
           onAdvance={advance}
           onBack={back}
@@ -767,6 +775,7 @@ export default function App() {
           papaOpen={v2PapaOpen}
           onClosePapa={() => setV2PapaOpen(false)}
           tomorrowLabel={idioma === 'en' ? MYSTERY_LABELS_EN[dTomorrow.id] : dTomorrow.label}
+          onMenu={() => openMenu('ajustes')}
           tomorrowDay={V2_WEEKDAYS[idioma][new Date(Date.now() + 86_400_000).getDay()]}
         />
       )
@@ -787,6 +796,12 @@ export default function App() {
         v2PapaOpen={v2PapaOpen}
         setV2PapaOpen={setV2PapaOpen}
         rosaryStartTimeRef={rosaryStartTimeRef}
+        prayerFold={prayerFold}
+        simpleMode={simpleMode}
+        onToggleSimpleMode={() => {
+          setSimpleMode(!simpleMode)
+          trackSimpleModeToggle(!simpleMode)
+        }}
         prayerText={prayerText}
         v2DecadeImage={v2DecadeImage}
         isFadingOut={isFadingOut}
@@ -796,6 +811,7 @@ export default function App() {
         onRose={replayRoses}
         startLitanyFromFinal={startLitanyFromFinal}
         openPapaIntentions={openPapaIntentions}
+        onMenu={() => openMenu('ajustes')}
       />
     ) : null}
 
@@ -811,11 +827,13 @@ export default function App() {
         todayLabel={todayLabel}
         advance={advance}
         startSingleDecade={startSingleDecade}
-        setGlobalMenuOpen={setGlobalMenuOpen}
-        setMenuMysteriesOpen={setMenuMysteriesOpen}
-        setMenuPrayersOpen={setMenuPrayersOpen}
-        setMenuSettingsOpen={setMenuSettingsOpen}
+        openMenu={openMenu}
+        onOpenOraciones={() => navigate({ kind: 'oraciones' })}
       />
+    ) : null}
+
+    {screen.kind === 'oraciones' ? (
+      <OracionesDesktop idioma={idioma} onSelect={(id) => openPrayer(id, 'oraciones')} onBack={back} />
     ) : null}
 
     {/* ── Desktop Divine Mercy Layout (3 columns) ─────────────── */}
@@ -828,7 +846,7 @@ export default function App() {
         dmModel={dmModel}
         advance={advance}
         back={back}
-        setGlobalMenuOpen={setGlobalMenuOpen}
+        setGlobalMenuOpen={() => openMenu('ajustes')}
       />
     ) : null}
 
@@ -841,11 +859,17 @@ export default function App() {
         sdModel={sdModel}
         advance={advance}
         back={back}
-        setGlobalMenuOpen={setGlobalMenuOpen}
+        setGlobalMenuOpen={() => openMenu('ajustes')}
       />
     ) : null}
 
     <AppShell>
+      {screen.kind === 'standalone' ? (
+        <>
+          <HeaderBand left={standaloneLabel} idioma={idioma} onMenu={() => openMenu('ajustes')} className="fixed inset-x-0 top-0 z-20" />
+          <div className="h-3" aria-hidden="true" />
+        </>
+      ) : null}
       <motion.div
         key={
           screen.kind === 'step'
@@ -859,6 +883,7 @@ export default function App() {
       >
           {screen.kind === 'splash' ? (
             <Splash
+              mysteryId={mystery.id}
               mysteryLabel={idioma === 'en' ? mysteryLabelEn : mystery.label}
               mysteryDays={idioma === 'en' ? {
                 gozosos: 'Mondays and Saturdays',
@@ -869,21 +894,14 @@ export default function App() {
               coverImg={portadaV2}
               onStart={advance}
               onStartSingleDecade={startSingleDecade}
-              onSelectMystery={(id: MysteryId) => {
-                setMystery(MYSTERIES[id])
-                setIsManuallySelected(true)
-              }}
               isManuallySelected={isManuallySelected}
-              onStandalonePrayer={(prayerId) => {
-                navigate({ kind: 'standalone', prayerId, stepIndex: 0 })
-              }}
-              showMeditaciones={showMeditaciones}
-              onToggleMeditaciones={() => setShowMeditaciones(v => !v)}
+              onOpenOraciones={() => navigate({ kind: 'oraciones' })}
               idioma={idioma}
-              onSetIdioma={setIdioma}
-              latinPrayers={latinPrayers}
-              onToggleLatinPrayers={() => setLatinPrayers(v => !v)}
             />
+          ) : null}
+
+          {screen.kind === 'oraciones' ? (
+            <OracionesMobile idioma={idioma} onSelect={(id) => openPrayer(id, 'oraciones')} onBack={back} />
           ) : null}
 
           {screen.kind === 'standalone' ? (
@@ -895,16 +913,15 @@ export default function App() {
               setShowPrayerExpanded={setShowPrayerExpanded}
               advance={advance}
               restart={restart}
-              inCardHamburger={inCardHamburger}
             />
           ) : null}
       </motion.div>
 
-      {/* Hamburger on splash screen only — during prayer it lives inside the PrayerCard */}
+      {/* Hamburger on splash screen only — during prayer it lives in the HeaderBand */}
       {screen.kind === 'splash' ? (
         <button
           type="button"
-          onClick={() => setGlobalMenuOpen(true)}
+          onClick={() => openMenu('ajustes')}
           className="fixed right-4 top-4 z-40 p-2 text-[var(--rv-ink-muted)] hover:text-[var(--rv-ink)] md:hidden"
           aria-label={idioma === 'en' ? 'Menu' : 'Menú'}
         >
@@ -925,19 +942,17 @@ export default function App() {
         setTextSize={setTextSize}
         showMeditaciones={showMeditaciones}
         setShowMeditaciones={setShowMeditaciones}
-        menuMysteriesOpen={menuMysteriesOpen}
-        setMenuMysteriesOpen={setMenuMysteriesOpen}
-        menuPrayersOpen={menuPrayersOpen}
-        setMenuPrayersOpen={setMenuPrayersOpen}
-        menuSettingsOpen={menuSettingsOpen}
-        setMenuSettingsOpen={setMenuSettingsOpen}
+        tab={menuTab}
+        setTab={setMenuTab}
         setGlobalMenuOpen={setGlobalMenuOpen}
+        mystery={mystery}
         setMystery={setMystery}
         setIsManuallySelected={setIsManuallySelected}
         screen={screen}
         navigate={navigate}
+        onSelectPrayer={(id) => openPrayer(id, 'menu')}
         inicioTradicional={inicioTradicional}
-        setInicioTradicional={setInicioTradicional}
+        setInicioTradicional={changeInicioTradicional}
         fatimaJaculatoria={fatimaJaculatoria}
         setFatimaJaculatoria={setFatimaJaculatoria}
         ofrecerLetanias={ofrecerLetanias}

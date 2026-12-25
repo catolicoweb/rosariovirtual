@@ -1,4 +1,4 @@
-import type { ReactNode, Dispatch, SetStateAction } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
 import PrayerCard from '../PrayerCard'
 import CrossIcon from '../CrossIcon'
 import { credoStep } from '../../data/prayerSteps'
@@ -32,7 +32,6 @@ type MobileStandaloneProps = {
   setShowPrayerExpanded: Dispatch<SetStateAction<boolean>>
   advance: () => void
   restart: () => void
-  inCardHamburger: ReactNode
 }
 
 // Oraciones standalone en mobile: Coronilla, Siete Dolores, Letanías y La Salve.
@@ -44,7 +43,6 @@ export default function MobileStandalone({
   setShowPrayerExpanded,
   advance,
   restart,
-  inCardHamburger,
 }: MobileStandaloneProps) {
   return (
     <>
@@ -53,7 +51,6 @@ export default function MobileStandalone({
           <PrayerCard
             title={idioma === 'en' ? 'Chaplet of Divine Mercy' : 'Coronilla de la Divina Misericordia'}
             onAdvance={advance}
-          menuSlot={inCardHamburger}
           >
             <img
               src={divinaMisericordiaJpg}
@@ -76,7 +73,6 @@ export default function MobileStandalone({
                 title={latinPrayers ? 'Credo' : idioma === 'en' ? "Apostles' Creed" : 'Credo'}
                 mark={<CrossIcon glow size="large" />}
                 onAdvance={advance}
-              menuSlot={inCardHamburger}
               >
                 {(latinPrayers ? CREDO_LATIN_PARAGRAPHS : idioma === 'en' ? APOSTLES_CREED_EN_PARAGRAPHS : credoStep.paragraphs).map((p) => (
                   <p key={p} className="whitespace-pre-line [font-size:var(--rv-prayer-size)]">
@@ -91,7 +87,6 @@ export default function MobileStandalone({
             title={idioma === 'en' ? 'Hail Mary' : 'Ave María'}
             mark={<CrossIcon glow size="large" />}
             onAdvance={advance}
-          menuSlot={inCardHamburger}
           >
             <p className="whitespace-pre-line [font-size:var(--rv-prayer-size)]">
               {(latinPrayers ? AVE_MARIA_LATIN_TEXT : idioma === 'en' ? HAIL_MARY_EN_TEXT : AVE_MARIA_TEXT).replace(/\s*Am[eé]n\.?$/i, '')}
@@ -103,7 +98,6 @@ export default function MobileStandalone({
             title={latinPrayers ? 'Glória Patri' : idioma === 'en' ? 'Glory Be' : 'Gloria'}
             mark={<CrossIcon glow size="large" />}
             onAdvance={advance}
-          menuSlot={inCardHamburger}
           >
             <p className="whitespace-pre-line [font-size:var(--rv-prayer-size)]">
               {latinPrayers
@@ -115,7 +109,7 @@ export default function MobileStandalone({
             <p className="text-right [font-size:var(--rv-prayer-size)]">{latinPrayers || idioma === 'en' ? 'Amen.' : 'Amén.'}</p>
           </PrayerCard>
         ) : screen.stepIndex >= 59 && screen.stepIndex <= 61 ? (
-          <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
+          <PrayerCard onAdvance={advance}>
             <img
               src={divinaMisericordiaJpg}
               alt="Divina Misericordia"
@@ -132,7 +126,7 @@ export default function MobileStandalone({
             </p>
           </PrayerCard>
         ) : screen.stepIndex === 62 ? (
-          <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
+          <PrayerCard onAdvance={advance}>
             <img
               src={divinaMisericordiaJpg}
               alt="Divina Misericordia"
@@ -149,7 +143,6 @@ export default function MobileStandalone({
           <PrayerCard
             mark={<CrossIcon glow size="large" />}
             onAdvance={advance}
-          menuSlot={inCardHamburger}
           >
             <p className="whitespace-pre-line [font-size:var(--rv-prayer-size)]">
               {idioma === 'en'
@@ -177,7 +170,7 @@ export default function MobileStandalone({
           ]
           if (beadInDecade === 0) {
             return (
-              <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
+              <PrayerCard onAdvance={advance}>
                 <img
                   src={divinaMisericordiaJpg}
                   alt="Divina Misericordia"
@@ -193,7 +186,7 @@ export default function MobileStandalone({
             )
           }
           return (
-            <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
+            <PrayerCard onAdvance={advance}>
               <img
                 src={decadeImages[decadeIdx]}
                 alt={decadeAlts[decadeIdx]}
@@ -228,7 +221,6 @@ export default function MobileStandalone({
               <PrayerCard
                 title="Rosario de los Siete Dolores"
                 onAdvance={advance}
-                menuSlot={inCardHamburger}
               >
                 <img
                   src={sieteDoloresJpg}
@@ -247,7 +239,6 @@ export default function MobileStandalone({
               <PrayerCard
                 title="Oración Inicial"
                 onAdvance={advance}
-                menuSlot={inCardHamburger}
               >
                 <p className="whitespace-pre-line [font-size:var(--rv-prayer-size)]">
                   {'Dios mío, te ofrezco esta corona de los dolores principales de María, para mayor gloria vuestra, y para venerar a María Santísima, meditando y compartiendo en Ella sus dolores. Alcánzame la gracia del perdón de mis culpas y una verdadera disposición para obtener las gracias prometidas a los que se ocupan en este santo ejercicio.'}
@@ -257,7 +248,7 @@ export default function MobileStandalone({
           }
           if (si === 2) {
             return (
-              <PrayerCard title="Acto de Contrición" onAdvance={advance} menuSlot={inCardHamburger}>
+              <PrayerCard title="Acto de Contrición" onAdvance={advance}>
                 <p className="whitespace-pre-line [font-size:var(--rv-prayer-size)]">
                   {'Señor mío, Jesucristo, me arrepiento profundamente de todos mis pecados. Humildemente suplico tu perdón y por medio de tu gracia concédeme ser verdaderamente merecedor de tu amor, por los méritos de tu Pasión y Muerte y por los dolores de tu Madre santísima.'}
                 </p>
@@ -266,14 +257,14 @@ export default function MobileStandalone({
           }
           if (si >= 3 && si <= 5) {
             return (
-              <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
+              <PrayerCard onAdvance={advance}>
                 <p className="text-center text-[1.02rem] text-[var(--rv-rubric)]">{si - 2}/3</p>
                 <div
                   className="mt-4 rounded-xl border border-[rgba(178,152,95,0.16)] bg-[rgba(178,152,95,0.06)] px-4 py-3"
                   onClick={(e) => { e.stopPropagation(); setShowPrayerExpanded((v) => !v) }}
                 >
                   <div className="flex w-full items-center justify-between text-left cursor-pointer">
-                    <span className="[font-size:var(--rv-prayer-size)] font-bold text-[rgba(26,26,26,0.78)]">Avemaría</span>
+                    <span className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Avemaría</span>
                     <span className={'text-[rgba(26,26,26,0.38)] transition-transform duration-200 ' + (showPrayerExpanded ? 'rotate-180' : '')} aria-hidden="true">
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
                     </span>
@@ -293,7 +284,7 @@ export default function MobileStandalone({
           }
           if (si === 83) {
             return (
-              <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
+              <PrayerCard onAdvance={advance}>
                 <img
                   src={sieteDoloresJpg}
                   alt="Siete Dolores"
@@ -308,7 +299,7 @@ export default function MobileStandalone({
           }
           if (si >= 84 && si <= 86) {
             return (
-              <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
+              <PrayerCard onAdvance={advance}>
                 <p className="text-center text-[var(--rv-rubric)] text-[18px]">{`${si - 83}/3`}</p>
                 <p className="whitespace-pre-line text-center [font-size:var(--rv-prayer-size)]">
                   {'María, que fuiste concebida sin pecado y sufriste por nosotros, ruega por nosotros.'}
@@ -323,7 +314,7 @@ export default function MobileStandalone({
 
           if (prayerInDolor === 0) {
             return (
-              <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
+              <PrayerCard onAdvance={advance}>
                 <div className="text-center">
                   <div className="text-xl font-medium tracking-wide text-[#b2985f]">
                     {dolorNums[dolorIdx]}° Dolor
@@ -347,15 +338,15 @@ export default function MobileStandalone({
           }
           if (prayerInDolor === 1) {
             return (
-              <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
-                <p className="text-center text-[1.02rem] font-semibold text-[var(--rv-rubric)]">{`Oración ${dolorOrdinales[dolorIdx]} Dolor`}</p>
+              <PrayerCard onAdvance={advance}>
+                <p className="text-center text-[18px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">{`Oración ${dolorOrdinales[dolorIdx]} Dolor`}</p>
                 <p className="mt-2 whitespace-pre-line [font-size:var(--rv-prayer-size)]">{dolor.oracion}</p>
               </PrayerCard>
             )
           }
           if (prayerInDolor === 2) {
             return (
-              <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
+              <PrayerCard onAdvance={advance}>
                 <p className="text-center text-[1.02rem] text-[var(--rv-rubric)]">{dolor.titulo}</p>
                 <p className="whitespace-pre-line [font-size:var(--rv-prayer-size)]">{latinPrayers ? PATER_NOSTER_TEXT : PADRE_NUESTRO_TEXT}</p>
               </PrayerCard>
@@ -364,14 +355,14 @@ export default function MobileStandalone({
           if (prayerInDolor >= 3 && prayerInDolor <= 9) {
             const aveNum = prayerInDolor - 2
             return (
-              <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
+              <PrayerCard onAdvance={advance}>
                 <p className="text-center text-[1.02rem] text-[var(--rv-rubric)]">{aveNum}/7</p>
                 <div
                   className="mt-4 rounded-xl border border-[rgba(178,152,95,0.16)] bg-[rgba(178,152,95,0.06)] px-4 py-3"
                   onClick={(e) => { e.stopPropagation(); setShowPrayerExpanded((v) => !v) }}
                 >
                   <div className="flex w-full items-center justify-between text-left cursor-pointer">
-                    <span className="[font-size:var(--rv-prayer-size)] font-bold text-[rgba(26,26,26,0.78)]">Avemaría</span>
+                    <span className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#8a6d2f]">Avemaría</span>
                     <span className={'text-[rgba(26,26,26,0.38)] transition-transform duration-200 ' + (showPrayerExpanded ? 'rotate-180' : '')} aria-hidden="true">
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
                     </span>
@@ -391,7 +382,7 @@ export default function MobileStandalone({
           }
           // prayerInDolor === 10: Versículo final del dolor
           return (
-            <PrayerCard onAdvance={advance} menuSlot={inCardHamburger}>
+            <PrayerCard onAdvance={advance}>
               <p className="whitespace-pre-line text-center [font-size:var(--rv-prayer-size)]">
                 Corazón doloroso, Inmaculado y Dulcísimo de María.
               </p>
@@ -409,7 +400,6 @@ export default function MobileStandalone({
             <PrayerCard
               title={letaniaData.title}
               onAdvance={advance}
-            menuSlot={inCardHamburger}
             >
               <div className="space-y-4">
                 {letaniaItem?.response ? (
@@ -429,7 +419,6 @@ export default function MobileStandalone({
         <PrayerCard
           title={idioma === 'en' ? 'Hail Holy Queen' : 'La Salve'}
           onAdvance={restart}
-        menuSlot={inCardHamburger}
         >
           <p className="text-center whitespace-pre-line [font-size:var(--rv-prayer-size)]">
             {idioma === 'en'

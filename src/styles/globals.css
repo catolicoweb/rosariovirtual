@@ -52,14 +52,21 @@ body {
   transform-origin: center;
 }
 
+/* La rosa brota: crece y se achica hasta su tamaño en un solo movimiento. El giro
+   va aparte para que no frene en el punto más grande. */
 @keyframes rv-rose-bloom {
-  0% { transform: scale(0.2) rotate(-70deg); }
-  65% { transform: scale(1.25) rotate(6deg); }
-  100% { transform: scale(1) rotate(0); }
+  0% { scale: 0.1; animation-timing-function: cubic-bezier(0.33, 0.6, 0.6, 1); }
+  42% { scale: 2.7; animation-timing-function: cubic-bezier(0.4, 0, 0.45, 1); }
+  100% { scale: 1; }
+}
+
+@keyframes rv-rose-spin {
+  from { rotate: -150deg; }
+  to { rotate: 0deg; }
 }
 
 .rv-rose-bloom {
-  animation: rv-rose-bloom 0.55s cubic-bezier(0.2, 0.7, 0.3, 1);
+  animation: rv-rose-bloom 1s both, rv-rose-spin 1s cubic-bezier(0.3, 0.3, 0.4, 1) both;
   transform-box: fill-box;
   transform-origin: center;
 }

@@ -1,5 +1,6 @@
-import type { Dispatch, SetStateAction } from 'react'
 import { MYSTERY_NAMES, type Mystery } from '../../data/mystery'
+import type { MenuTab } from '../GlobalMenu'
+import OtrasOracionesCard from '../OtrasOracionesCard'
 
 type DesktopSplashProps = {
   coverImgSrc: string
@@ -9,10 +10,8 @@ type DesktopSplashProps = {
   todayLabel: string
   advance: () => void
   startSingleDecade: () => void
-  setGlobalMenuOpen: Dispatch<SetStateAction<boolean>>
-  setMenuMysteriesOpen: Dispatch<SetStateAction<boolean>>
-  setMenuPrayersOpen: Dispatch<SetStateAction<boolean>>
-  setMenuSettingsOpen: Dispatch<SetStateAction<boolean>>
+  openMenu: (tab: MenuTab) => void
+  onOpenOraciones: () => void
 }
 
 // Splash de desktop (portada editorial a pantalla completa).
@@ -24,10 +23,8 @@ export default function DesktopSplash({
   todayLabel,
   advance,
   startSingleDecade,
-  setGlobalMenuOpen,
-  setMenuMysteriesOpen,
-  setMenuPrayersOpen,
-  setMenuSettingsOpen,
+  openMenu,
+  onOpenOraciones,
 }: DesktopSplashProps) {
   return (
     <div className="fixed inset-0 z-30 hidden md:flex bg-[var(--rv-paper)]">
@@ -56,14 +53,7 @@ export default function DesktopSplash({
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => { setMenuSettingsOpen(true); setMenuMysteriesOpen(false); setMenuPrayersOpen(false); setGlobalMenuOpen(true) }}
-              className="border border-[var(--rv-ink)] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.10em] hover:bg-[rgba(26,26,26,0.05)] transition-colors"
-            >
-              {idioma === 'en' ? 'Settings' : 'Ajustes'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setGlobalMenuOpen(true)}
+              onClick={() => openMenu('ajustes')}
               className="border border-[var(--rv-ink)] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.10em] hover:bg-[rgba(26,26,26,0.05)] transition-colors"
             >
               {idioma === 'en' ? 'Menu' : 'Menú'}
@@ -75,7 +65,8 @@ export default function DesktopSplash({
         <div className="mx-12 flex-shrink-0 border-t border-[var(--rv-border)]" />
 
         {/* Main content — vertically centred */}
-        <div className="flex flex-1 flex-col justify-center gap-7 overflow-hidden px-12">
+        <div className="flex flex-1 flex-col overflow-y-auto px-12 py-4">
+        <div className="my-auto flex flex-col gap-6">
 
           {/* Date */}
           <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--rv-ink-muted)]">
@@ -100,30 +91,32 @@ export default function DesktopSplash({
           </div>
 
           {/* Actions */}
-          <div className="flex max-w-md flex-col gap-3">
+          <div className="flex max-w-xl flex-wrap gap-3">
             <button
               type="button"
               onClick={advance}
-              className="w-full rounded-2xl bg-[#7A5C22] px-8 py-4 text-[18px] font-semibold text-white transition-colors hover:bg-[#6a5020]"
+              className="min-w-[230px] flex-1 rounded-2xl bg-[#7A5C22] px-6 py-4 text-[18px] font-semibold text-white transition-colors hover:bg-[#6a5020]"
             >
               {idioma === 'en' ? 'Start Rosary' : 'Iniciar Rosario'}
             </button>
             <button
               type="button"
               onClick={startSingleDecade}
-              className="w-full rounded-2xl border border-[#7A5C22] px-8 py-4 text-[18px] font-semibold text-[#7A5C22] transition-colors hover:bg-[rgba(122,92,34,0.06)]"
+              className="min-w-[230px] flex-1 rounded-2xl border border-[#7A5C22] px-6 py-4 text-[18px] font-semibold text-[#7A5C22] transition-colors hover:bg-[rgba(122,92,34,0.06)]"
             >
               {idioma === 'en' ? 'Pray 1 decade (4 min)' : 'Rezar 1 decena (4 min)'}
             </button>
+            <OtrasOracionesCard idioma={idioma} onClick={onOpenOraciones} />
           </div>
           <button
             type="button"
-            onClick={() => { setMenuMysteriesOpen(true); setMenuSettingsOpen(false); setMenuPrayersOpen(false); setGlobalMenuOpen(true) }}
+            onClick={() => openMenu('oraciones')}
             className="text-[14px] text-[var(--rv-ink-muted)] underline transition-colors hover:text-[var(--rv-ink)]"
           >
             {idioma === 'en' ? 'Choose another set in Menu' : 'Elegir otro misterio en el Menú'}
           </button>
 
+        </div>
         </div>
       </div>
     </div>

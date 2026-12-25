@@ -60,15 +60,21 @@ src/
   components/
     AppShell.tsx           # Layout/contenedor
     PrayerCard.tsx         # Tarjeta principal; onAdvance dispara el siguiente paso
-    Splash.tsx             # Pantalla inicial + menú (misterios y oraciones standalone)
+    Splash.tsx             # Home en celular (en compu: desktop/DesktopSplash.tsx)
+    Oraciones.tsx          # Página "Otras oraciones" (/oraciones), celular y compu
+    OtrasOracionesCard.tsx # Acceso a esa página desde la home
+    GlobalMenu.tsx         # Menú con pestañas Ajustes (por defecto) y Otras Oraciones
+    HeaderBand.tsx         # Banda superior de los rezos en celular, con el menú
     RosaryRail.tsx         # Riel horizontal de cuentas
     Rose.tsx               # Rosa de las cuentas rezadas (roja: Ave María, blanca: Padre nuestro)
     FinalRose.tsx, RoseConfetti.tsx  # Rosa del mensaje final y explosión de rosas
     v2/                    # Rosario (RosaryV2Mobile y RosaryV2Desktop); v2 es la única versión
+                           # SimpleRosary: modo simple en celular (rosario entero, sin el texto)
   data/
     mystery.ts             # Misterios del día (Gozosos/Dolorosos/Gloriosos/Luminosos)
     prayerSteps.ts         # Array de pasos del rosario (kind: 'text' | 'sequence')
     intencionesDelPapa.ts  # Config de secuencia (tipos SequenceConfig)
+    otrasOraciones.ts      # Lista de oraciones standalone (nombre e imagen) para la página y el menú
     letaniasVirgen.ts      # Contenido de las Letanías a la Virgen
   assets/                  # Imágenes de misterios, cruz, etc.
   styles/globals.css       # Tailwind + variables de tema (--rv-*)
@@ -81,24 +87,25 @@ El estado central es `screen: Screen`:
 ```ts
 type Screen =
   | { kind: 'splash' }
+  | { kind: 'oraciones' }
   | { kind: 'step'; stepIndex: number; sequenceIndex: number }
   | { kind: 'done' }
-  | { kind: 'standalone'; prayerId: 'letanias' | 'salve' | 'divina-misericordia'; stepIndex: number }
+  | { kind: 'standalone'; prayerId: StandalonePrayerId; stepIndex: number }
 ```
 
 - `advance()` → `computeNext(screen)` avanza al siguiente paso/secuencia.
 - `back()` → `computePrev(screen)` retrocede.
 - `navigate(next)` aplica una transición con fade (300ms) antes de commitear el nuevo screen.
-- Los efectos de URL sincronizan `/divinamisericordia` con `screen` y escuchan `popstate`.
+- `screenPath` y `screenFromPath` (`src/screen.ts`) definen las URLs (`/oraciones`, `/divinamisericordia`,
+  `/sietedolores`); los efectos de `App.tsx` las sincronizan con `screen` y escuchan `popstate`.
 
 ## Cómo agregar una nueva oración standalone
 
 1. Crear el archivo de datos en `src/data/<nombre>.ts` (seguir patrón de `letaniasVirgen.ts`).
-2. Extender el union de `prayerId` en `src/App.tsx` (tipo `Screen`).
-3. Extender el prop `onStandalonePrayer` en `src/components/Splash.tsx`.
-4. Agregar el botón en el menú de `Splash.tsx`.
-5. Actualizar `computeNext` en `App.tsx` con el `maxIndex` correcto.
-6. Agregar la rama de render dentro de `{screen.kind === 'standalone' ? ...}`.
+2. Extender `StandalonePrayerId` en `src/screen.ts`.
+3. Agregarla a `OTRAS_ORACIONES` en `src/data/otrasOraciones.ts` (con eso aparece en la página y en el menú).
+4. Actualizar `computeNext` en `App.tsx` con el `maxIndex` correcto.
+5. Agregar la rama de render dentro de `{screen.kind === 'standalone' ? ...}`.
 
 ## Cómo agregar/modificar pasos del Rosario
 

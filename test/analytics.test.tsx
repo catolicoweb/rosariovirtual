@@ -198,12 +198,141 @@ describe('litany_start', () => {
   it('7. letanías desde el menú → litany_start litany_source "menu"', () => {
     renderApp()
     clickButton(/^Menú$/)            // abrir menú desde el splash
-    clickButton(/^Oraciones$/)       // abrir acordeón de oraciones
+    clickButton(/^Otras Oraciones$/)
     clickButton(/^Letanías a la Virgen$/)
 
     const litany = named('litany_start')
     expect(litany).toHaveLength(1)
     expect(litany[0].params.litany_source).toBe('menu')
+  })
+})
+
+describe('Página de oraciones', () => {
+  it('home → Otras oraciones → Coronilla: un solo rosary_start, recién al elegir el rezo', () => {
+    renderApp()
+    clickButton(/Otras oraciones/)
+    expect(window.location.pathname).toBe('/oraciones')
+    expect(calls).toHaveLength(0)
+
+    clickButton(/Coronilla/)
+    expect(window.location.pathname).toBe('/divinamisericordia')
+    expect(named('rosary_start').map((c) => c.params.rosary_type)).toEqual(['coronilla'])
+  })
+
+  it('las letanías desde la lista mandan litany_source "oraciones"', () => {
+    renderApp('/oraciones')
+    clickButton(/Letanías/)
+    expect(named('litany_start').map((c) => c.params.litany_source)).toEqual(['oraciones'])
+  })
+
+  it('se puede entrar directo, volver al inicio y volver con el botón del navegador', () => {
+    renderApp('/oraciones')
+    clickButton(/Volver al inicio/)
+    expect(window.location.pathname).toBe('/')
+    expect(screen.getAllByText('Iniciar Rosario').length).toBeGreaterThan(0)
+
+    window.history.replaceState(null, '', '/oraciones')
+    act(() => { window.dispatchEvent(new PopStateEvent('popstate')) })
+    expect(screen.getAllByRole('heading', { name: 'Otras oraciones' }).length).toBeGreaterThan(0)
+  })
+})
+
+describe('Menú con pestañas', () => {
+  const sw = (name: string) => screen.getByRole('switch', { name })
+
+  it('abre en Ajustes, con Otras Oraciones como segunda pestaña', () => {
+    renderApp()
+    clickButton(/^Menú$/)
+    const tabs = screen.getAllByRole('button', { name: /^(Ajustes|Otras Oraciones)$/ })
+    expect(tabs.map((b) => b.textContent)).toEqual(['Ajustes', 'Otras Oraciones'])
+    act(() => { fireEvent.click(sw('Meditaciones')) })
+    expect(localStorage.getItem('rv_show_meditaciones')).toBe('0')
+  })
+
+  it('elegir un misterio lo pone en la home', () => {
+    renderApp()
+    clickButton(/^Menú$/)
+    clickButton(/^Otras Oraciones$/)
+    clickButton(/^Dolorosos/)
+    expect(screen.getAllByText('Martes y Viernes').length).toBeGreaterThan(0)
+  })
+
+  it('en medio del Rosario, cambiar "Inicio tradicional" no mueve de misterio', () => {
+    renderApp('/?flow=v2&screen=decena')
+    clickButton(/^Menú$/)
+    act(() => { fireEvent.click(sw('Inicio tradicional')) })
+    expect(screen.getAllByText(/Misterio 1 de 5/).length).toBeGreaterThan(0)
+    act(() => { fireEvent.click(sw('Inicio tradicional')) })
+    expect(screen.getAllByText(/Misterio 1 de 5/).length).toBeGreaterThan(0)
+  })
+
+  it('con el menú abierto, la barra espaciadora no avanza el Rosario', () => {
+    renderApp('/?flow=v2&screen=decena')
+    clickButton(/^Menú$/)
+    act(() => { fireEvent.keyDown(sw('Meditaciones'), { key: ' ', code: 'Space' }) })
+    act(() => { vi.advanceTimersByTime(350) })
+    expect(document.querySelectorAll('[data-testid="v2-bead-filled"]')).toHaveLength(0)
+    expect(screen.getAllByText('Padre nuestro').length).toBeGreaterThan(0)
+  })
+
+  it('pasar del Rosario a la Coronilla cuenta un intento de coronilla', () => {
+    renderApp()
+    clickAdvance()
+    clickButton(/^Menú$/)
+    clickButton(/^Otras Oraciones$/)
+    clickButton(/^Coronilla/)
+    expect(named('rosary_start').map((c) => c.params.rosary_type)).toEqual(['santo_rosario', 'coronilla'])
+  })
+})
+
+describe('Aviso al cambiar de oración', () => {
+  const elegir = (re: RegExp) => { clickButton(/^Menú$/); clickButton(/^Otras Oraciones$/); clickButton(re) }
+
+  it('con el Rosario empezado pregunta, y "Seguir rezando" no cambia nada', () => {
+    renderApp()
+    clickAdvance(); clickAdvance()
+    elegir(/^Coronilla/)
+    expect(screen.getByRole('alertdialog').textContent).toMatch(/¿Cambiar de oración\?/)
+    clickButton(/^Seguir rezando$/)
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(named('rosary_start')).toHaveLength(1)
+    elegir(/^Coronilla/)
+    clickButton(/^Cambiar$/)
+    expect(window.location.pathname).toBe('/divinamisericordia')
+    expect(named('rosary_start')).toHaveLength(2)
+  })
+
+  it('también pregunta al elegir otros misterios, pero no los que ya se rezan', () => {
+    renderApp('/?flow=v2&screen=decena')
+    clickButton(/^Menú$/); clickButton(/^Otras Oraciones$/)
+    const actual = screen.getAllByRole('button', { pressed: true }).find((b) => /·|Jue/.test(b.textContent ?? ''))!
+    act(() => { fireEvent.click(actual) })
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Otras Oraciones$/ })).toBeNull()
+    elegir(/^Coronilla/)
+    clickButton(/^Seguir rezando$/)
+    clickButton(/^Menú$/); clickButton(/^Otras Oraciones$/)
+    const otro = screen.getAllByRole('button', { pressed: false }).find((b) => /^(Gozosos|Dolorosos|Gloriosos|Luminosos)/.test(b.textContent ?? ''))!
+    act(() => { fireEvent.click(otro) })
+    expect(screen.getByRole('alertdialog')).toBeTruthy()
+  })
+
+  it('no pregunta si todavía no se avanzó', () => {
+    renderApp()
+    clickAdvance()
+    elegir(/^Coronilla/)
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(window.location.pathname).toBe('/divinamisericordia')
+  })
+})
+
+describe('Rosario en compu', () => {
+  it('muestra la imagen del misterio y los nombres de los cinco misterios', () => {
+    renderApp('/?flow=v2&screen=decena')
+    const nav = screen.getAllByRole('navigation').find((n) => /Oraciones iniciales/.test(n.textContent ?? ''))!
+    expect(nav.querySelectorAll('button')).toHaveLength(7)
+    expect(nav.querySelector('[aria-current="step"]')?.textContent).toMatch(/^I\D{5,}/)
+    expect(screen.getAllByText('Rosario Virtual').length).toBeGreaterThan(0)
   })
 })
 
@@ -488,9 +617,9 @@ describe('Rosario en inglés', () => {
       renderApp('/?flow=v2&screen=ajustes') // con el menú de ajustes abierto
       const check = () => {
         const labels = [...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label'))
-        const seen = [...labels.filter((l) => l !== 'Español' && l !== 'Rosario'), ...document.querySelectorAll('body *')]
+        const seen = [...labels.filter((l) => l !== 'Rosario'), ...document.querySelectorAll('body *')]
           .map((x) => (typeof x === 'string' ? x : [...((x as Element)?.childNodes ?? [])].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('')))
-          .filter((x) => x && spanish.test(x.replace(/F[áa]tima/g, '')))
+          .filter((x) => x && x !== 'Español' && x !== 'Rosario Virtual' && spanish.test(x.replace(/F[áa]tima/g, '')))
         if (idioma === 'en') expect(seen).toEqual([])
         else expect(seen.length).toBeGreaterThan(0)
       }
@@ -503,5 +632,27 @@ describe('Rosario en inglés', () => {
     const es = run('es')
     expect(es.at(-1)?.name).toBe('papa_intentions_start')
     expect(run('en')).toEqual(es)
+  })
+})
+
+describe('modo simple', () => {
+  const start = () => clickButton(/Rezar 1 decena/)
+  const toggle = (name: RegExp) => act(() => { fireEvent.click(screen.getByRole('button', { name })) })
+
+  it('cuenta un uso por rezo, y también cuando el modo quedó recordado', () => {
+    renderApp()
+    start()
+    expect(named('rosary_start')).toHaveLength(1)
+    expect(named('simple_mode_use')).toHaveLength(0)
+    toggle(/modo simple/)
+    toggle(/modo completo/)
+    toggle(/modo simple/)
+    expect(named('simple_mode_use').map((c) => c.params.simple_mode_source)).toEqual(['button'])
+    expect(named('simple_mode_exit')).toHaveLength(1)
+
+    cleanup() // nueva visita
+    renderApp()
+    start()
+    expect(named('simple_mode_use').map((c) => c.params.simple_mode_source)).toEqual(['remembered'])
   })
 })
