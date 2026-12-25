@@ -177,11 +177,12 @@ export default function App() {
   // estos refs y trackEvent.
   const {
     trackEvent,
+    trackSimpleModeToggle,
     startAttempt,
     firedMilestonesRef,
     rosaryTypeRef,
     rosaryStartTimeRef,
-  } = useRosaryAnalytics({ mystery, idioma, activeSteps, screen })
+  } = useRosaryAnalytics({ mystery, idioma, activeSteps, screen, simpleMode })
 
   const [latinPrayers, setLatinPrayers] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
@@ -797,7 +798,10 @@ export default function App() {
         rosaryStartTimeRef={rosaryStartTimeRef}
         prayerFold={prayerFold}
         simpleMode={simpleMode}
-        setSimpleMode={setSimpleMode}
+        onToggleSimpleMode={() => {
+          setSimpleMode(!simpleMode)
+          trackSimpleModeToggle(!simpleMode)
+        }}
         prayerText={prayerText}
         v2DecadeImage={v2DecadeImage}
         isFadingOut={isFadingOut}

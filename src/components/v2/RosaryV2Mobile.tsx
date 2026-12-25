@@ -29,7 +29,7 @@ type RosaryV2MobileProps = {
   rosaryStartTimeRef: { current: number | null }
   prayerFold: PrayerFold
   simpleMode: boolean
-  setSimpleMode: Dispatch<SetStateAction<boolean>>
+  onToggleSimpleMode: () => void
   prayerText: (itemId: string | undefined, originalText: string | undefined) => string
   v2DecadeImage: (num: number) => string
   isFadingOut: boolean
@@ -66,7 +66,7 @@ export default function RosaryV2Mobile({
   rosaryStartTimeRef,
   prayerFold,
   simpleMode,
-  setSimpleMode,
+  onToggleSimpleMode,
   prayerText,
   v2DecadeImage,
   isFadingOut,
@@ -119,7 +119,7 @@ export default function RosaryV2Mobile({
   const modeToggle = (
     <button
       type="button"
-      onClick={() => setSimpleMode((v) => !v)}
+      onClick={onToggleSimpleMode}
       aria-label={simpleMode ? t('Cambiar al modo completo', 'Switch to full mode') : t('Cambiar al modo simple', 'Switch to simple mode')}
       className="flex h-14 w-[76px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl border border-[#b2985f] bg-[var(--rv-paper)] text-[#5f4a1c] hover:bg-[#ece4d3]"
     >

@@ -634,3 +634,25 @@ describe('Rosario en inglés', () => {
     expect(run('en')).toEqual(es)
   })
 })
+
+describe('modo simple', () => {
+  const start = () => clickButton(/Rezar 1 decena/)
+  const toggle = (name: RegExp) => act(() => { fireEvent.click(screen.getByRole('button', { name })) })
+
+  it('cuenta un uso por rezo, y también cuando el modo quedó recordado', () => {
+    renderApp()
+    start()
+    expect(named('rosary_start')).toHaveLength(1)
+    expect(named('simple_mode_use')).toHaveLength(0)
+    toggle(/modo simple/)
+    toggle(/modo completo/)
+    toggle(/modo simple/)
+    expect(named('simple_mode_use').map((c) => c.params.simple_mode_source)).toEqual(['button'])
+    expect(named('simple_mode_exit')).toHaveLength(1)
+
+    cleanup() // nueva visita
+    renderApp()
+    start()
+    expect(named('simple_mode_use').map((c) => c.params.simple_mode_source)).toEqual(['remembered'])
+  })
+})

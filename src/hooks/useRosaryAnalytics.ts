@@ -11,6 +11,7 @@ type UseRosaryAnalyticsDeps = {
   idioma: 'es' | 'en'
   activeSteps: Step[]
   screen: Screen
+  simpleMode: boolean
 }
 
 // Toda la medición GA4 del rezo: refs de estado del intento, trackEvent,
@@ -22,6 +23,7 @@ export function useRosaryAnalytics({
   idioma,
   activeSteps,
   screen,
+  simpleMode,
 }: UseRosaryAnalyticsDeps) {
   // Analytics: milestones already fired for the current rosary run (avoid duplicates on back/forward)
   const firedMilestonesRef = useRef<Set<string>>(new Set())
@@ -40,6 +42,9 @@ export function useRosaryAnalytics({
   const rosaryStartTimeRef = useRef<number | null>(null)
   // Analytics: type of the active rosary ('santo_rosario' | 'coronilla' | 'siete_dolores' | 'letanias')
   const rosaryTypeRef = useRef<string | null>(null)
+
+  // Analytics: simple_mode_use fires at most once per attempt
+  const simpleModeSentRef = useRef<boolean>(false)
 
   // Analytics: mirrors idioma state so the abandon closure always reads the latest value
   const idiomaRef = useRef(idioma)
@@ -69,12 +74,27 @@ export function useRosaryAnalytics({
     }
   }
 
+  // Analytics: simple mode (mobile). Separate events, so the existing ones stay
+  // comparable. simple_mode_use counts each rosary prayed in simple mode, whether
+  // turned on with the button or remembered from an earlier visit.
+  function trackSimpleModeUse(source: 'button' | 'remembered') {
+    if (simpleModeSentRef.current) return
+    simpleModeSentRef.current = true
+    trackEvent('simple_mode_use', { simple_mode_source: source, language: idiomaRef.current })
+  }
+
+  function trackSimpleModeToggle(on: boolean) {
+    if (on) trackSimpleModeUse('button')
+    else trackEvent('simple_mode_exit', { language: idiomaRef.current })
+  }
+
   // Analytics: begin a tracked rosary attempt and emit rosary_start. Used from
   // navigate() (splash → prayer) and from the URL-landing effect below, so a
   // deep link to /divinamisericordia or /sietedolores is counted like any start.
   function startAttempt(type: RosaryType) {
     abandonFiredRef.current = false
     resumeFiredRef.current = false
+    simpleModeSentRef.current = false
     abandonedStepRef.current = null
     attemptActiveRef.current = true
     rosaryStartTimeRef.current = Date.now()
@@ -97,6 +117,7 @@ export function useRosaryAnalytics({
       is_reconnected: isReconnected ? 1 : 0,
       language: idiomaRef.current,
     })
+    if (simpleMode && (type === 'santo_rosario' || type === 'decena')) trackSimpleModeUse('remembered')
   }
 
   // Analytics: a direct deep link to /divinamisericordia or /sietedolores sets the
@@ -207,6 +228,7 @@ export function useRosaryAnalytics({
   return {
     trackEvent,
     startAttempt,
+    trackSimpleModeToggle,
     firedMilestonesRef,
     rosaryTypeRef,
     rosaryStartTimeRef,
