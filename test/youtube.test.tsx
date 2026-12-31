@@ -35,4 +35,14 @@ describe('Rosario en video', () => {
     render(<App />)
     expect(screen.queryByRole('link', { name: /Rosario en video/ })).toBeNull()
   })
+
+  it('al terminar invita a suscribirse, con la confirmación de YouTube, y mide el toque', () => {
+    localStorage.setItem('rv_idioma', 'es')
+    window.history.pushState({}, '', '/?flow=v2&screen=final')
+    render(<App />)
+    const link = screen.getAllByRole('link', { name: /Suscríbete al canal/ })[0]
+    expect(link.getAttribute('href')).toBe('https://www.youtube.com/@rosario_virtual?sub_confirmation=1')
+    fireEvent.click(link)
+    expect(gtag).toHaveBeenCalledWith('event', 'youtube_subscribe_click', expect.anything())
+  })
 })

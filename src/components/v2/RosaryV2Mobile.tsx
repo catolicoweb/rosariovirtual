@@ -12,6 +12,7 @@ import DecadeRail from './DecadeRail'
 import PrayerSection from './PrayerSection'
 import SimpleRosary from './SimpleRosary'
 import FinalRose from '../FinalRose'
+import SuscribirseButton from '../SuscribirseButton'
 import HeaderBand from '../HeaderBand'
 
 type RosaryV2MobileProps = {
@@ -37,6 +38,7 @@ type RosaryV2MobileProps = {
   back: () => void
   restart: () => void
   onRose: () => void
+  onSubscribe: () => void
   startLitanyFromFinal: () => void
   openPapaIntentions: () => void
   onMenu: () => void
@@ -74,6 +76,7 @@ export default function RosaryV2Mobile({
   back,
   restart,
   onRose,
+  onSubscribe,
   startLitanyFromFinal,
   openPapaIntentions,
   onMenu,
@@ -203,6 +206,11 @@ export default function RosaryV2Mobile({
           </div>
         ) : null}
 
+        {!singleDecade && idioma === 'es' ? (
+          <div className="mx-auto mt-6 max-w-xl">
+            <SuscribirseButton onClick={onSubscribe} />
+          </div>
+        ) : null}
       </>
     )
     bar = barShell(

@@ -19,3 +19,8 @@ export const VIDEOS_ROSARIO: Record<MysteryId, VideoRosario> = {
 }
 
 export const urlVideo = (id: string) => `https://www.youtube.com/watch?v=${id}`
+
+export const CANAL_YOUTUBE = '@rosario_virtual'
+
+// Con sub_confirmation, YouTube pregunta si la persona quiere suscribirse.
+export const URL_SUSCRIPCION = `https://www.youtube.com/${CANAL_YOUTUBE}?sub_confirmation=1`

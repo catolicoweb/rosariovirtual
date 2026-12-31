@@ -4,6 +4,7 @@ import { MYSTERY_NAMES } from '../../data/mystery'
 import { SIGN_OF_CROSS_EN_PARAGRAPHS } from '../../data/intencionesDelPapa'
 import { v2SegmentOf, v2RemainingMin, v2MysteryHeading, v2SequencePrayer } from '../../v2shared'
 import FinalRose from '../FinalRose'
+import SuscribirseButton from '../SuscribirseButton'
 import cruzPng from '../../assets/cruz.png'
 import { RosaryProgress } from '../RosaryProgress'
 import { buildV2Rosary } from '../../v2rosary'
@@ -38,6 +39,7 @@ type Props = {
   onGoToStepId: (id: string) => void
   onRestart: () => void
   onRose: () => void
+  onSubscribe: () => void
   onStartLitany: () => void
   onOpenPapa: () => void
   papaOpen: boolean
@@ -160,6 +162,11 @@ export default function RosaryV2Desktop(props: Props) {
                 <button type="button" onClick={props.onClosePapa} className="rounded-xl border border-[var(--rv-border)] px-5 py-2 text-[16px]">{t('Listo', 'Done')}</button>
               </div>
             ) : null}
+          </div>
+        ) : null}
+        {!props.singleDecade && idioma === 'es' ? (
+          <div className="mt-6 w-full">
+            <SuscribirseButton onClick={props.onSubscribe} />
           </div>
         ) : null}
         <button type="button" onClick={props.onRestart} className="mt-8 rounded-2xl bg-[#8a6d2f] px-10 py-3.5 text-[18px] font-semibold text-white hover:bg-[#785d28]">{t('Terminar', 'Finish')}</button>
