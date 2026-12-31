@@ -1,6 +1,7 @@
 import { MYSTERY_NAMES, type Mystery } from '../../data/mystery'
 import type { MenuTab } from '../GlobalMenu'
 import OtrasOracionesCard from '../OtrasOracionesCard'
+import VideoCard from '../VideoCard'
 
 type DesktopSplashProps = {
   coverImgSrc: string
@@ -12,6 +13,7 @@ type DesktopSplashProps = {
   startSingleDecade: () => void
   openMenu: (tab: MenuTab) => void
   onOpenOraciones: () => void
+  onOpenVideo: () => void
 }
 
 // Splash de desktop (portada editorial a pantalla completa).
@@ -25,6 +27,7 @@ export default function DesktopSplash({
   startSingleDecade,
   openMenu,
   onOpenOraciones,
+  onOpenVideo,
 }: DesktopSplashProps) {
   return (
     <div className="fixed inset-0 z-30 hidden md:flex bg-[var(--rv-paper)]">
@@ -106,6 +109,7 @@ export default function DesktopSplash({
             >
               {idioma === 'en' ? 'Pray 1 decade (4 min)' : 'Rezar 1 decena (4 min)'}
             </button>
+            {idioma === 'es' ? <VideoCard mysteryId={mystery.id} onOpen={onOpenVideo} /> : null}
             <OtrasOracionesCard idioma={idioma} onClick={onOpenOraciones} />
           </div>
           <button

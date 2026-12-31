@@ -12,6 +12,8 @@ import DecadeRail from './DecadeRail'
 import PrayerSection from './PrayerSection'
 import SimpleRosary from './SimpleRosary'
 import FinalRose from '../FinalRose'
+import { CANAL_YOUTUBE } from '../../data/videosYoutube'
+import SuscribirseCard from '../SuscribirseCard'
 import HeaderBand from '../HeaderBand'
 
 type RosaryV2MobileProps = {
@@ -37,6 +39,7 @@ type RosaryV2MobileProps = {
   back: () => void
   restart: () => void
   onRose: () => void
+  onSubscribe: () => void
   startLitanyFromFinal: () => void
   openPapaIntentions: () => void
   onMenu: () => void
@@ -74,6 +77,7 @@ export default function RosaryV2Mobile({
   back,
   restart,
   onRose,
+  onSubscribe,
   startLitanyFromFinal,
   openPapaIntentions,
   onMenu,
@@ -205,7 +209,11 @@ export default function RosaryV2Mobile({
           </div>
         ) : null}
 
-        {!singleDecade ? <p className="mt-10 text-center text-[16px] text-[var(--rv-ink-muted)]">{t('Mañana', 'Tomorrow')}, {tmwDay}: {t(tomorrow.label, MYSTERY_LABELS_EN[tomorrow.id])}</p> : null}
+        {!singleDecade && idioma === 'es' && CANAL_YOUTUBE ? (
+          <div className="mx-auto mt-8 max-w-xl">
+            <SuscribirseCard canal={CANAL_YOUTUBE} manana={tomorrow} dia={tmwDay} onSubscribe={onSubscribe} />
+          </div>
+        ) : !singleDecade ? <p className="mt-10 text-center text-[16px] text-[var(--rv-ink-muted)]">{t('Mañana', 'Tomorrow')}, {tmwDay}: {t(tomorrow.label, MYSTERY_LABELS_EN[tomorrow.id])}</p> : null}
       </>
     )
     bar = barShell(

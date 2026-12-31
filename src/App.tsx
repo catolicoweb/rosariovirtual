@@ -452,6 +452,8 @@ export default function App() {
     return { kind: 'step', stepIndex: prevStepIndex, sequenceIndex: 0 }
   }
 
+  const trackSubscribe = () => trackEvent('youtube_subscribe_click', { mystery_name: mystery.label })
+
   function navigate(next: Screen) {
     if (pendingRef.current || isFadingOut) return
 
@@ -770,10 +772,12 @@ export default function App() {
           onGoToStepId={goToStepId}
           onRestart={restart}
           onRose={replayRoses}
+          onSubscribe={trackSubscribe}
           onStartLitany={startLitanyFromFinal}
           onOpenPapa={openPapaIntentions}
           papaOpen={v2PapaOpen}
           onClosePapa={() => setV2PapaOpen(false)}
+          tomorrow={dTomorrow}
           tomorrowLabel={idioma === 'en' ? MYSTERY_LABELS_EN[dTomorrow.id] : dTomorrow.label}
           onMenu={() => openMenu('ajustes')}
           tomorrowDay={V2_WEEKDAYS[idioma][new Date(Date.now() + 86_400_000).getDay()]}
@@ -809,6 +813,7 @@ export default function App() {
         back={back}
         restart={restart}
         onRose={replayRoses}
+        onSubscribe={trackSubscribe}
         startLitanyFromFinal={startLitanyFromFinal}
         openPapaIntentions={openPapaIntentions}
         onMenu={() => openMenu('ajustes')}
@@ -829,6 +834,7 @@ export default function App() {
         startSingleDecade={startSingleDecade}
         openMenu={openMenu}
         onOpenOraciones={() => navigate({ kind: 'oraciones' })}
+        onOpenVideo={() => trackEvent('youtube_video_click', { mystery_name: mystery.label })}
       />
     ) : null}
 
@@ -896,6 +902,7 @@ export default function App() {
               onStartSingleDecade={startSingleDecade}
               isManuallySelected={isManuallySelected}
               onOpenOraciones={() => navigate({ kind: 'oraciones' })}
+              onOpenVideo={() => trackEvent('youtube_video_click', { mystery_name: mystery.label })}
               idioma={idioma}
             />
           ) : null}

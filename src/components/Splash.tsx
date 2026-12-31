@@ -1,5 +1,6 @@
 import type { MysteryId } from '../data/mystery'
 import OtrasOracionesCard from './OtrasOracionesCard'
+import VideoCard from './VideoCard'
 
 type Props = {
   mysteryId: MysteryId
@@ -9,6 +10,7 @@ type Props = {
   onStart: () => void
   onStartSingleDecade: () => void
   onOpenOraciones: () => void
+  onOpenVideo: () => void
   isManuallySelected: boolean
   idioma: 'es' | 'en'
 }
@@ -21,7 +23,7 @@ const COVER_POSITION: Record<MysteryId, string> = {
   luminosos: '50% 24%',
 }
 
-export default function Splash({ mysteryId, mysteryLabel, mysteryDays, coverImg, onStart, onStartSingleDecade, onOpenOraciones, isManuallySelected, idioma }: Props) {
+export default function Splash({ mysteryId, mysteryLabel, mysteryDays, coverImg, onStart, onStartSingleDecade, onOpenOraciones, onOpenVideo, isManuallySelected, idioma }: Props) {
   return (
     <div className="flex flex-col gap-[18px] md:hidden">
       <div className="pt-2 text-center">
@@ -61,6 +63,7 @@ export default function Splash({ mysteryId, mysteryLabel, mysteryDays, coverImg,
         </button>
       </div>
 
+      {idioma === 'es' ? <VideoCard mysteryId={mysteryId} onOpen={onOpenVideo} /> : null}
       <OtrasOracionesCard idioma={idioma} onClick={onOpenOraciones} />
     </div>
   )
