@@ -4,6 +4,7 @@ import AppShell from './components/AppShell'
 import RosaryRail from './components/RosaryRail'
 import { type BeadState } from './components/RosaryProgress'
 import Splash from './components/Splash'
+import Videos from './components/Videos'
 import oracionHuertoJpg from './assets/oracion-huerto.jpg'
 import flagelacionJpg from './assets/flagelacion.jpg'
 import coronacionJpg from './assets/coronacion.jpg'
@@ -48,7 +49,7 @@ import portadaGozososJpg from './assets/portada-gozosos-nacimiento.jpg'
 import portadaDolorososJpg from './assets/portada-dolorosos-crucifixion.jpg'
 import portadaGloriososJpg from './assets/portada-gloriosos-resurreccion.jpg'
 import portadaLuminososJpg from './assets/portada-luminosos-eucaristia.jpg'
-import { getMysteryOfDay, MYSTERY_LABELS_EN, type MysteryId } from './data/mystery'
+import { getMysteryOfDay, MYSTERIES, MYSTERY_LABELS_EN, type MysteryId } from './data/mystery'
 import { buildStepsV2, buildStepsSingleDecade, translateStepsEn } from './data/prayerSteps'
 import { type Screen, type StandalonePrayerId, screenFromPath, screenPath, v2DeepLinkScreen } from './screen'
 import HeaderBand from './components/HeaderBand'
@@ -250,6 +251,8 @@ export default function App() {
       document.title = 'Rosario de los Siete Dolores - Rosario Virtual'
     } else if (screen.kind === 'oraciones') {
       document.title = 'Otras oraciones - Rosario Virtual'
+    } else if (screen.kind === 'videos') {
+      document.title = 'Rosario en video - Rosario Virtual'
     } else {
       document.title = 'Rosario Virtual - Reza el Rosario y la Coronilla de la Divina Misericordia'
     }
@@ -357,7 +360,7 @@ export default function App() {
 
   function computeNext(prev: Screen): Screen {
     if (prev.kind === 'splash') return { kind: 'step', stepIndex: 0, sequenceIndex: 0 }
-    if (prev.kind === 'done' || prev.kind === 'oraciones') return prev
+    if (prev.kind === 'done' || prev.kind === 'oraciones' || prev.kind === 'videos') return prev
     if (prev.kind === 'standalone') {
       const maxIndex =
         prev.prayerId === 'letanias'
@@ -421,7 +424,8 @@ export default function App() {
 
   function computePrev(prev: Screen): Screen {
     if (prev.kind === 'splash') return prev
-    if (prev.kind === 'oraciones') return { kind: 'splash' }
+    if (prev.kind === 'oraciones' || prev.kind === 'videos') return { kind: 'splash' }
+    if (prev.kind === 'done' && prev.video) return { kind: 'videos' }
     if (prev.kind === 'done') return { kind: 'step', stepIndex: activeSteps.length - 1, sequenceIndex: 0 }
     if (prev.kind === 'standalone') {
       if (prev.stepIndex <= 0) return { kind: 'splash' }
@@ -452,7 +456,33 @@ export default function App() {
     return { kind: 'step', stepIndex: prevStepIndex, sequenceIndex: 0 }
   }
 
-  const trackSubscribe = () => trackEvent('youtube_subscribe_click', { mystery_name: mystery.label })
+  // Lo que se muestra en la pantalla final: los misterios del video, si rezó con uno.
+  const finalVideo = screen.kind === 'done' ? screen.video : undefined
+  const shownMystery = finalVideo ? MYSTERIES[finalVideo] : mystery
+
+  const trackSubscribe = () => trackEvent('youtube_subscribe_click', {
+    mystery_name: shownMystery.label,
+    subscribe_source: screen.kind === 'videos' ? 'videos' : finalVideo ? 'final_video' : 'final',
+  })
+
+  function openVideos() {
+    trackEvent('youtube_video_click', { mystery_name: mystery.label })
+    navigate({ kind: 'videos' })
+  }
+
+  // Los eventos del video van con rosary_type 'video', aparte de los del rezo guiado.
+  function trackVideoPlay(id: MysteryId) {
+    rosaryTypeRef.current = 'video'
+    trackEvent('youtube_video_play', { mystery_name: MYSTERIES[id].label })
+  }
+
+  function finishVideo(id: MysteryId) {
+    trackEvent('youtube_video_complete', { mystery_name: MYSTERIES[id].label })
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => { /* noop */ })
+    leaveSingleDecade()
+    rosaryStartTimeRef.current = null // la pantalla final dice 20 minutos, lo que dura el video
+    navigate({ kind: 'done', video: id })
+  }
 
   function navigate(next: Screen) {
     if (pendingRef.current || isFadingOut) return
@@ -487,7 +517,8 @@ export default function App() {
     // The rosary completes when the Cierre (Salve) is done, before the Final
     // screen. The litany/Pope extras are offered after this, so they can't change
     // whether the rosary counted as complete.
-    if (next.kind === 'done') {
+    // El video no cuenta como rosary_complete: tiene su propio evento.
+    if (next.kind === 'done' && !next.video) {
       if (!firedMilestonesRef.current.has('complete')) {
         firedMilestonesRef.current.add('complete')
         // rosary_type (centralized) is 'decena' for the single-decade flow, so the
@@ -554,11 +585,11 @@ export default function App() {
   // as complete). Litany reuses the existing standalone; the Pope intention is a
   // small inline panel (Our Father + Hail Mary + Gloria) so it needs no new route.
   function startLitanyFromFinal() {
-    trackEvent('litany_start', { litany_source: 'rosario' })
+    trackEvent('litany_start', { litany_source: finalVideo ? 'video' : 'rosario' })
     navigate({ kind: 'standalone', prayerId: 'letanias', stepIndex: 0 })
   }
   function openPapaIntentions() {
-    trackEvent('papa_intentions_start', { source: 'rosario' })
+    trackEvent('papa_intentions_start', { source: finalVideo ? 'video' : 'rosario' })
     setV2PapaOpen(true)
   }
 
@@ -567,6 +598,7 @@ export default function App() {
   }
 
   function goToStepId(id: string) {
+    if (finalVideo) return // rezó con el video: no hay un rezo guiado al que volver
     const idx = stepIndexById(id)
     if (idx < 0) return
     navigate({ kind: 'step', stepIndex: idx, sequenceIndex: 0 })
@@ -753,9 +785,9 @@ export default function App() {
           sequenceIndex={screen.kind === 'step' ? screen.sequenceIndex : 0}
           activeSteps={activeSteps}
           idioma={idioma}
-          mysteryId={mystery.id}
-          mysteryLabel={idioma === 'en' ? mysteryLabelEn : mystery.label}
-          mysteryImages={mysteryStepImages[mystery.id]}
+          mysteryId={shownMystery.id}
+          mysteryLabel={idioma === 'en' ? MYSTERY_LABELS_EN[shownMystery.id] : shownMystery.label}
+          mysteryImages={mysteryStepImages[shownMystery.id]}
           cita={dNum > 0 ? (CITAS_BIBLICAS[mystery.id]?.[dNum] ?? '') : ''}
           meditation={dNum > 0 && showMeditaciones ? meditacionAt(idioma, mystery.id, dNum, dBeads) : null}
           elapsed={dElapsed}
@@ -786,7 +818,7 @@ export default function App() {
       <RosaryV2Mobile
         screen={screen}
         activeSteps={activeSteps}
-        mystery={mystery}
+        mystery={shownMystery}
         idioma={idioma}
         singleDecade={singleDecade}
         ofrecerLetanias={ofrecerLetanias}
@@ -830,12 +862,23 @@ export default function App() {
         startSingleDecade={startSingleDecade}
         openMenu={openMenu}
         onOpenOraciones={() => navigate({ kind: 'oraciones' })}
-        onOpenVideo={() => trackEvent('youtube_video_click', { mystery_name: mystery.label })}
+        onOpenVideo={openVideos}
       />
     ) : null}
 
     {screen.kind === 'oraciones' ? (
       <OracionesDesktop idioma={idioma} onSelect={(id) => openPrayer(id, 'oraciones')} onBack={back} />
+    ) : null}
+
+    {screen.kind === 'videos' ? (
+      <Videos
+        mysteryId={mystery.id}
+        isToday={!isManuallySelected}
+        onBack={back}
+        onPlay={trackVideoPlay}
+        onEnd={finishVideo}
+        onSubscribe={trackSubscribe}
+      />
     ) : null}
 
     {/* ── Desktop Divine Mercy Layout (3 columns) ─────────────── */}
@@ -898,7 +941,7 @@ export default function App() {
               onStartSingleDecade={startSingleDecade}
               isManuallySelected={isManuallySelected}
               onOpenOraciones={() => navigate({ kind: 'oraciones' })}
-              onOpenVideo={() => trackEvent('youtube_video_click', { mystery_name: mystery.label })}
+              onOpenVideo={openVideos}
               idioma={idioma}
             />
           ) : null}

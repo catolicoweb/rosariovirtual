@@ -1,5 +1,6 @@
 import { OTRAS_ORACIONES } from '../data/otrasOraciones'
 import type { StandalonePrayerId } from '../screen'
+import BackArrow from './BackArrow'
 import Chevron from './Chevron'
 
 type Props = {
@@ -7,12 +8,6 @@ type Props = {
   onSelect: (id: StandalonePrayerId) => void
   onBack: () => void
 }
-
-const BackArrow = () => (
-  <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none">
-    <path d="M15 6l-6 6 6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-)
 
 // Página "Otras oraciones" en celular: lista dentro del AppShell.
 export function OracionesMobile({ idioma, onSelect, onBack }: Props) {

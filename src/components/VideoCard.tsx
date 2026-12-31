@@ -1,19 +1,18 @@
 import type { MysteryId } from '../data/mystery'
-import { VIDEOS_ROSARIO, urlVideo } from '../data/videosYoutube'
+import { VIDEOS_ROSARIO, videoDestacado } from '../data/videosYoutube'
 import Chevron from './Chevron'
 import YouTubeIcon from './YouTubeIcon'
 
 type Props = { mysteryId: MysteryId; onOpen: () => void }
 
-// Acceso desde la home al video de YouTube de los misterios elegidos.
+// Acceso desde la home a la página de videos, con la imagen de los misterios elegidos.
 export default function VideoCard({ mysteryId, onOpen }: Props) {
-  const video = VIDEOS_ROSARIO[mysteryId]
-  if (!video.id) return null
+  const id = videoDestacado(mysteryId)
+  if (!id) return null
+  const video = VIDEOS_ROSARIO[id]
   return (
-    <a
-      href={urlVideo(video.id)}
-      target="_blank"
-      rel="noopener"
+    <button
+      type="button"
       onClick={onOpen}
       className="flex w-full items-center gap-3.5 rounded-2xl border border-[var(--rv-border)] bg-white/60 px-3.5 py-3.5 text-left shadow-sm transition-colors hover:bg-white"
     >
@@ -31,6 +30,6 @@ export default function VideoCard({ mysteryId, onOpen }: Props) {
         </span>
       </span>
       <Chevron />
-    </a>
+    </button>
   )
 }

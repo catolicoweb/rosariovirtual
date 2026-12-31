@@ -18,7 +18,10 @@ export const VIDEOS_ROSARIO: Record<MysteryId, VideoRosario> = {
   luminosos: { id: null, minutos: 20, mini: luminososJpg },
 }
 
-export const urlVideo = (id: string) => `https://www.youtube.com/watch?v=${id}`
+export const conVideo = (Object.keys(VIDEOS_ROSARIO) as MysteryId[]).filter((id) => VIDEOS_ROSARIO[id].id)
+
+// El video de esos misterios o, si todavía no tiene enlace, el primero que haya.
+export const videoDestacado = (id: MysteryId): MysteryId | null => (VIDEOS_ROSARIO[id].id ? id : conVideo[0] ?? null)
 
 export const CANAL_YOUTUBE = '@rosario_virtual'
 

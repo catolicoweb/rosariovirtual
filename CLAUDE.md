@@ -62,6 +62,7 @@ src/
     PrayerCard.tsx         # Tarjeta principal; onAdvance dispara el siguiente paso
     Splash.tsx             # Home en celular (en compu: desktop/DesktopSplash.tsx)
     Oraciones.tsx          # Página "Otras oraciones" (/oraciones), celular y compu
+    Videos.tsx             # Página "Rosario en video" (/videos): reproductor de YouTube embebido, solo en español
     OtrasOracionesCard.tsx # Acceso a esa página desde la home
     GlobalMenu.tsx         # Menú con pestañas Ajustes (por defecto) y Otras Oraciones
     HeaderBand.tsx         # Banda superior de los rezos en celular, con el menú
@@ -75,6 +76,7 @@ src/
     prayerSteps.ts         # Array de pasos del rosario (kind: 'text' | 'sequence')
     intencionesDelPapa.ts  # Config de secuencia (tipos SequenceConfig)
     otrasOraciones.ts      # Lista de oraciones standalone (nombre e imagen) para la página y el menú
+    videosYoutube.ts       # Enlaces de los videos del Rosario y del canal (sin enlace, el video no se muestra)
     letaniasVirgen.ts      # Contenido de las Letanías a la Virgen
   assets/                  # Imágenes de misterios, cruz, etc.
   styles/globals.css       # Tailwind + variables de tema (--rv-*)
@@ -88,15 +90,16 @@ El estado central es `screen: Screen`:
 type Screen =
   | { kind: 'splash' }
   | { kind: 'oraciones' }
+  | { kind: 'videos' }
   | { kind: 'step'; stepIndex: number; sequenceIndex: number }
-  | { kind: 'done' }
+  | { kind: 'done'; video?: MysteryId }
   | { kind: 'standalone'; prayerId: StandalonePrayerId; stepIndex: number }
 ```
 
 - `advance()` → `computeNext(screen)` avanza al siguiente paso/secuencia.
 - `back()` → `computePrev(screen)` retrocede.
 - `navigate(next)` aplica una transición con fade (300ms) antes de commitear el nuevo screen.
-- `screenPath` y `screenFromPath` (`src/screen.ts`) definen las URLs (`/oraciones`, `/divinamisericordia`,
+- `screenPath` y `screenFromPath` (`src/screen.ts`) definen las URLs (`/oraciones`, `/videos`, `/divinamisericordia`,
   `/sietedolores`); los efectos de `App.tsx` las sincronizan con `screen` y escuchan `popstate`.
 
 ## Cómo agregar una nueva oración standalone
