@@ -1,11 +1,9 @@
 import type { Step } from '../../data/prayerSteps'
 import { PADRE_NUESTRO, AVE_MARIA, GLORIA, ORACION_FATIMA } from '../../data/prayerSteps'
-import { MYSTERY_NAMES, type Mystery } from '../../data/mystery'
+import { MYSTERY_NAMES } from '../../data/mystery'
 import { SIGN_OF_CROSS_EN_PARAGRAPHS } from '../../data/intencionesDelPapa'
 import { v2SegmentOf, v2RemainingMin, v2MysteryHeading, v2SequencePrayer } from '../../v2shared'
 import FinalRose from '../FinalRose'
-import { CANAL_YOUTUBE } from '../../data/videosYoutube'
-import SuscribirseCard from '../SuscribirseCard'
 import cruzPng from '../../assets/cruz.png'
 import { RosaryProgress } from '../RosaryProgress'
 import { buildV2Rosary } from '../../v2rosary'
@@ -40,12 +38,10 @@ type Props = {
   onGoToStepId: (id: string) => void
   onRestart: () => void
   onRose: () => void
-  onSubscribe: () => void
   onStartLitany: () => void
   onOpenPapa: () => void
   papaOpen: boolean
   onClosePapa: () => void
-  tomorrow: Mystery
   tomorrowLabel: string
   tomorrowDay: string
   onMenu: () => void
@@ -168,11 +164,7 @@ export default function RosaryV2Desktop(props: Props) {
             ) : null}
           </div>
         ) : null}
-        {!props.singleDecade && idioma === 'es' && CANAL_YOUTUBE ? (
-          <div className="mt-8 w-full">
-            <SuscribirseCard canal={CANAL_YOUTUBE} manana={props.tomorrow} dia={props.tomorrowDay} onSubscribe={props.onSubscribe} />
-          </div>
-        ) : !props.singleDecade ? <p className="mt-8 text-[15px] text-[var(--rv-ink-muted)]">{t('Mañana', 'Tomorrow')}, {props.tomorrowDay}: {props.tomorrowLabel}</p> : null}
+        {!props.singleDecade ? <p className="mt-8 text-[15px] text-[var(--rv-ink-muted)]">{t('Mañana', 'Tomorrow')}, {props.tomorrowDay}: {props.tomorrowLabel}</p> : null}
         <button type="button" onClick={props.onRestart} className="mt-8 rounded-2xl bg-[#8a6d2f] px-10 py-3.5 text-[18px] font-semibold text-white hover:bg-[#785d28]">{t('Terminar', 'Finish')}</button>
       </div>
     )

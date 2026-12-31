@@ -18,10 +18,4 @@ export const VIDEOS_ROSARIO: Record<MysteryId, VideoRosario> = {
   luminosos: { id: null, minutos: 20, mini: luminososJpg },
 }
 
-// Dirección del canal (https://www.youtube.com/@...). null: no se invita a suscribirse.
-export const CANAL_YOUTUBE: string | null = null
-
 export const urlVideo = (id: string) => `https://www.youtube.com/watch?v=${id}`
-
-// Con este parámetro YouTube pregunta si la persona quiere suscribirse.
-export const urlSuscripcion = (canal: string) => `${canal}?sub_confirmation=1`

@@ -1,8 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import App from '../src/App'
-import SuscribirseCard from '../src/components/SuscribirseCard'
-import { MYSTERIES } from '../src/data/mystery'
 import { VIDEOS_ROSARIO } from '../src/data/videosYoutube'
 
 const gtag = vi.fn()
@@ -36,14 +34,5 @@ describe('Rosario en video', () => {
     localStorage.setItem('rv_idioma', 'en')
     render(<App />)
     expect(screen.queryByRole('link', { name: /Rosario en video/ })).toBeNull()
-  })
-
-  it('la invitación final abre el canal con la confirmación de suscripción', () => {
-    const onSubscribe = vi.fn()
-    render(<SuscribirseCard canal="https://www.youtube.com/@canal" manana={MYSTERIES.dolorosos} dia="martes" onSubscribe={onSubscribe} />)
-    const link = screen.getByRole('link', { name: /Suscríbete/ })
-    expect(link.getAttribute('href')).toBe('https://www.youtube.com/@canal?sub_confirmation=1')
-    fireEvent.click(link)
-    expect(onSubscribe).toHaveBeenCalledOnce()
   })
 })
