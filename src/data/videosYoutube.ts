@@ -13,8 +13,8 @@ export type VideoRosario = {
 // Videos del Rosario en YouTube. Están en español: la app no los ofrece en inglés.
 export const VIDEOS_ROSARIO: Record<MysteryId, VideoRosario> = {
   gozosos: { id: 'YjyUXpi8AzE', minutos: 20, mini: gozososJpg },
-  dolorosos: { id: 'TYNXSNYoHoA', minutos: 20, mini: dolorososJpg },
-  gloriosos: { id: 'l_IEzwxQ64E', minutos: 20, mini: gloriososJpg },
+  dolorosos: { id: 'l_IEzwxQ64E', minutos: 20, mini: dolorososJpg },
+  gloriosos: { id: 'TYNXSNYoHoA', minutos: 20, mini: gloriososJpg },
   luminosos: { id: 'Q4W19SVNNYQ', minutos: 20, mini: luminososJpg },
 }
 
