@@ -13,9 +13,9 @@ export type VideoRosario = {
 // Videos del Rosario en YouTube. Están en español: la app no los ofrece en inglés.
 export const VIDEOS_ROSARIO: Record<MysteryId, VideoRosario> = {
   gozosos: { id: 'YjyUXpi8AzE', minutos: 20, mini: gozososJpg },
-  dolorosos: { id: null, minutos: 20, mini: dolorososJpg },
-  gloriosos: { id: null, minutos: 20, mini: gloriososJpg },
-  luminosos: { id: null, minutos: 20, mini: luminososJpg },
+  dolorosos: { id: 'TYNXSNYoHoA', minutos: 20, mini: dolorososJpg },
+  gloriosos: { id: 'l_IEzwxQ64E', minutos: 20, mini: gloriososJpg },
+  luminosos: { id: 'Q4W19SVNNYQ', minutos: 20, mini: luminososJpg },
 }
 
 export const conVideo = (Object.keys(VIDEOS_ROSARIO) as MysteryId[]).filter((id) => VIDEOS_ROSARIO[id].id)
