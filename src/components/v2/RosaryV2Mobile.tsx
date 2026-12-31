@@ -1,8 +1,8 @@
 import { motion } from 'framer-motion'
 import { useEffect, useRef, type ComponentProps, type Dispatch, type ReactNode, type SetStateAction } from 'react'
-import { getMysteryOfDay, MYSTERY_LABELS_EN, MYSTERY_NAMES, type Mystery } from '../../data/mystery'
+import { MYSTERY_LABELS_EN, MYSTERY_NAMES, type Mystery } from '../../data/mystery'
 import { PADRE_NUESTRO, AVE_MARIA, GLORIA as GLORIA_V2, ORACION_FATIMA, type Step } from '../../data/prayerSteps'
-import { V2_WEEKDAYS, v2MysteryHeading, v2SegmentOf, v2RemainingMin, v2SequencePrayer } from '../../v2shared'
+import { v2MysteryHeading, v2SegmentOf, v2RemainingMin, v2SequencePrayer } from '../../v2shared'
 import { CITAS_BIBLICAS, meditacionAt } from '../../data/meditaciones'
 import { SIGN_OF_CROSS_EN_PARAGRAPHS } from '../../data/intencionesDelPapa'
 import type { Screen } from '../../screen'
@@ -166,8 +166,6 @@ export default function RosaryV2Mobile({
     const elapsed = rosaryStartTimeRef.current
       ? Math.max(1, Math.round((Date.now() - rosaryStartTimeRef.current) / 60000))
       : 20
-    const tomorrow = getMysteryOfDay(new Date(Date.now() + 86_400_000))
-    const tmwDay = V2_WEEKDAYS[idioma][new Date(Date.now() + 86_400_000).getDay()]
     content = (
       <>
         {headerBand(singleDecade ? t('Una decena', 'One decade') : t('Santo Rosario', 'Holy Rosary'), '')}
@@ -205,7 +203,6 @@ export default function RosaryV2Mobile({
           </div>
         ) : null}
 
-        {!singleDecade ? <p className="mt-10 text-center text-[16px] text-[var(--rv-ink-muted)]">{t('Mañana', 'Tomorrow')}, {tmwDay}: {t(tomorrow.label, MYSTERY_LABELS_EN[tomorrow.id])}</p> : null}
       </>
     )
     bar = barShell(

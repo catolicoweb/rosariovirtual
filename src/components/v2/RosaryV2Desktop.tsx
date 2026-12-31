@@ -42,8 +42,6 @@ type Props = {
   onOpenPapa: () => void
   papaOpen: boolean
   onClosePapa: () => void
-  tomorrowLabel: string
-  tomorrowDay: string
   onMenu: () => void
 }
 
@@ -164,7 +162,6 @@ export default function RosaryV2Desktop(props: Props) {
             ) : null}
           </div>
         ) : null}
-        {!props.singleDecade ? <p className="mt-8 text-[15px] text-[var(--rv-ink-muted)]">{t('Mañana', 'Tomorrow')}, {props.tomorrowDay}: {props.tomorrowLabel}</p> : null}
         <button type="button" onClick={props.onRestart} className="mt-8 rounded-2xl bg-[#8a6d2f] px-10 py-3.5 text-[18px] font-semibold text-white hover:bg-[#785d28]">{t('Terminar', 'Finish')}</button>
       </div>
     )

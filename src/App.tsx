@@ -56,7 +56,7 @@ import GlobalMenu, { type MenuTab } from './components/GlobalMenu'
 import { OracionesDesktop, OracionesMobile } from './components/Oraciones'
 import { useRosaryAnalytics } from './hooks/useRosaryAnalytics'
 import { useCollapsedPrayers } from './hooks/useCollapsedPrayers'
-import { V2_WEEKDAYS, v2SegmentOf } from './v2shared'
+import { v2SegmentOf } from './v2shared'
 import RosaryV2Desktop from './components/v2/RosaryV2Desktop'
 import RosaryV2Mobile from './components/v2/RosaryV2Mobile'
 import RoseConfetti from './components/RoseConfetti'
@@ -744,7 +744,6 @@ export default function App() {
       const dNum = dSeg >= 1 && dSeg <= 5 ? dSeg : 0
       const dBeads = screen.kind === 'step' ? Math.min(screen.sequenceIndex, 10) : 0
       const dElapsed = rosaryStartTimeRef.current ? Math.max(1, Math.round((Date.now() - rosaryStartTimeRef.current) / 60000)) : 20
-      const dTomorrow = getMysteryOfDay(new Date(Date.now() + 86_400_000))
       return (
         <RosaryV2Desktop
           kind={screen.kind}
@@ -774,9 +773,7 @@ export default function App() {
           onOpenPapa={openPapaIntentions}
           papaOpen={v2PapaOpen}
           onClosePapa={() => setV2PapaOpen(false)}
-          tomorrowLabel={idioma === 'en' ? MYSTERY_LABELS_EN[dTomorrow.id] : dTomorrow.label}
           onMenu={() => openMenu('ajustes')}
-          tomorrowDay={V2_WEEKDAYS[idioma][new Date(Date.now() + 86_400_000).getDay()]}
         />
       )
     })() : null}

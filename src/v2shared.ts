@@ -10,11 +10,6 @@ const V2_ORDINALES_EN = ['FIRST', 'SECOND', 'THIRD', 'FOURTH', 'FIFTH']
 const V2_MYSTERY_ADJ_EN: Record<string, string> = {
   luminosos: 'LUMINOUS', gozosos: 'JOYFUL', dolorosos: 'SORROWFUL', gloriosos: 'GLORIOUS',
 }
-export const V2_WEEKDAYS = {
-  es: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
-  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-}
-
 // "PRIMER MISTERIO GOZOSO" / "FIRST JOYFUL MYSTERY"
 export function v2MysteryHeading(idioma: 'es' | 'en', mysteryId: string, num: number): string {
   return idioma === 'en'
