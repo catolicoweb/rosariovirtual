@@ -3,12 +3,11 @@ import { MYSTERIES, type MysteryId } from '../data/mystery'
 import { VIDEOS_ROSARIO, conVideo, videoDestacado } from '../data/videosYoutube'
 import { onVideoEnd, urlEmbed } from '../youtubePlayer'
 import BackArrow from './BackArrow'
+import Chevron from './Chevron'
 import SuscribirseButton from './SuscribirseButton'
-import YouTubeIcon from './YouTubeIcon'
 
 type Props = {
   mysteryId: MysteryId
-  isToday: boolean // mysteryId es el del día, no uno elegido en el menú
   onBack: () => void
   onPlay: (id: MysteryId) => void
   onEnd: (id: MysteryId) => void
@@ -34,7 +33,7 @@ function Player({ videoId, title, onEnd }: { videoId: string; title: string; onE
 
 // Página "Rosario en video" (/videos), en celular y compu. Es un solo árbol para
 // los dos tamaños: con dos, habría dos reproductores sonando a la vez.
-export default function Videos({ mysteryId, isToday, onBack, onPlay, onEnd, onSubscribe }: Props) {
+export default function Videos({ mysteryId, onBack, onPlay, onEnd, onSubscribe }: Props) {
   const [selected, setSelected] = useState(() => videoDestacado(mysteryId))
   const [playing, setPlaying] = useState(false)
   const pageRef = useRef<HTMLDivElement>(null)
@@ -43,10 +42,15 @@ export default function Videos({ mysteryId, isToday, onBack, onPlay, onEnd, onSu
   const label = selected ? MYSTERIES[selected].label : ''
 
   function play(id: MysteryId) {
-    setSelected(id)
     setPlaying(true)
-    if (pageRef.current) pageRef.current.scrollTop = 0
     onPlay(id)
+  }
+
+  // Elegir otros misterios cambia la pintura, pero no arranca el video solo.
+  function choose(id: MysteryId) {
+    setSelected(id)
+    setPlaying(false)
+    if (pageRef.current) pageRef.current.scrollTop = 0
   }
 
   return (
@@ -64,45 +68,52 @@ export default function Videos({ mysteryId, isToday, onBack, onPlay, onEnd, onSu
           Volver
         </button>
         {selected && video?.id ? (
-          <>
-            <h1 className="mb-3.5 mt-2.5 text-[min(24px,6.1vw)] font-medium leading-[30px] md:mb-5 md:text-[36px] md:leading-[44px]">
-              {isToday && selected === mysteryId ? 'Hoy: ' : ''}{label}{' '}
-              <span className="whitespace-nowrap font-normal text-[var(--rv-ink-muted)]">· {video.minutos} min</span>
-            </h1>
-            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-8">
-              <div className="relative -mx-5 aspect-video bg-black md:mx-0">
-                {playing ? (
-                  <Player key={video.id} videoId={video.id} title={`Santo Rosario: ${label}`} onEnd={() => onEnd(selected)} />
-                ) : (
-                  <button type="button" onClick={() => play(selected)} aria-label={`Reproducir ${label}`} className="group block h-full w-full">
-                    <img src={`https://i.ytimg.com/vi/${video.id}/maxresdefault.jpg`} alt="" className="h-full w-full object-cover" draggable={false} />
-                    <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 transition-transform group-hover:scale-105">
-                      <YouTubeIcon width={78} />
+          <div className="mt-1.5 lg:mt-[9vh] lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-center lg:gap-12">
+            <h1 className="sr-only">{label}</h1>
+            <div className={`relative -mx-5 overflow-hidden bg-[#2b2018] md:mx-0 md:aspect-video ${playing ? 'aspect-video' : 'aspect-[12/11]'}`}>
+              {playing ? (
+                <Player key={video.id} videoId={video.id} title={`Santo Rosario: ${label}`} onEnd={() => onEnd(selected)} />
+              ) : (
+                <button type="button" onClick={() => play(selected)} aria-label={`Ver el video de los ${label}`} className="group block h-full w-full text-left text-white">
+                  <picture>
+                    <source media="(min-width: 48rem)" srcSet={video.panoramica} />
+                    <img src={video.pintura} alt="" className="h-full w-full object-cover" style={{ objectPosition: video.encuadre }} draggable={false} />
+                  </picture>
+                  <span className="absolute inset-x-0 bottom-0 flex items-center gap-3.5 bg-[linear-gradient(to_bottom,rgba(24,16,8,0),rgba(24,16,8,0.62)_50%,rgba(24,16,8,0.86))] px-5 pb-[18px] pt-[90px] md:px-8 md:pb-[30px]">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[min(31px,7.9vw)] font-medium leading-[1.2] md:text-[42px]">{label}</span>
+                      <span className="mt-0.5 block text-[18px] leading-[23px] text-white/90">Video de YouTube, {video.minutos} min</span>
                     </span>
-                  </button>
-                )}
-              </div>
-              <div className="mt-[18px] flex flex-col gap-[18px] lg:mt-0">
-                {conVideo.length > 1 ? (
-                  <div className="divide-y divide-[var(--rv-border)] overflow-hidden rounded-2xl border border-[var(--rv-border)] bg-white/60 shadow-sm">
+                    <span aria-hidden="true" className="flex h-[54px] w-[54px] flex-none items-center justify-center rounded-full border-[1.5px] border-white/85 bg-[rgba(20,14,8,0.28)] transition-colors group-hover:bg-white/20 md:h-[72px] md:w-[72px]">
+                      <svg viewBox="0 0 18 18" className="w-[42%]"><path d="M5.5 3.2v11.6l9.3-5.8z" fill="#fff" stroke="#fff" strokeWidth="1.2" strokeLinejoin="round" /></svg>
+                    </span>
+                  </span>
+                </button>
+              )}
+            </div>
+            <div className="mt-4 lg:mt-0">
+              {conVideo.length > 1 ? (
+                <>
+                  <h2 className="mb-[3px] text-[19px] leading-6 text-[var(--rv-ink-muted)]">Otros misterios</h2>
+                  <div className="divide-y divide-[var(--rv-border)]">
                     {conVideo.filter((id) => id !== selected).map((id) => (
-                      <button key={id} type="button" onClick={() => play(id)} className="flex w-full items-center gap-[13px] p-3 text-left hover:bg-white active:bg-[rgba(178,152,95,0.15)]">
-                        <img src={VIDEOS_ROSARIO[id].mini} alt="" className="h-[88px] w-[88px] flex-none rounded-xl object-cover" draggable={false} />
+                      <button key={id} type="button" onClick={() => choose(id)} className="group flex w-full items-center gap-3.5 py-[11px] text-left">
+                        <img src={VIDEOS_ROSARIO[id].mini} alt="" className="h-16 w-16 flex-none rounded-[10px] object-cover" draggable={false} />
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[25px] font-medium leading-[30px]">{MYSTERIES[id].label.replace('Misterios ', '')}</span>
-                          <span className="mt-0.5 block text-[19px] leading-6 text-[var(--rv-ink-muted)]">{MYSTERIES[id].days.replace(/ y ./, (s) => s.toLowerCase())}</span>
+                          <span className="block text-[22px] leading-[27px] group-hover:text-[#7A5C22]">{MYSTERIES[id].label}</span>
+                          <span className="block text-[18px] leading-[22px] text-[var(--rv-ink-muted)]">{MYSTERIES[id].days.replace(/ y ./, (s) => s.toLowerCase())}</span>
                         </span>
-                        <span aria-hidden="true" className="flex h-11 w-11 flex-none items-center justify-center rounded-full border-[1.5px] border-[#7A5C22]">
-                          <svg width="18" height="18" viewBox="0 0 18 18"><path d="M5.5 3.2v11.6l9.3-5.8z" fill="#7A5C22" stroke="#7A5C22" strokeWidth="1.2" strokeLinejoin="round" /></svg>
-                        </span>
+                        <Chevron />
                       </button>
                     ))}
                   </div>
-                ) : null}
+                </>
+              ) : null}
+              <div className="mt-5">
                 <SuscribirseButton onClick={onSubscribe} />
               </div>
             </div>
-          </>
+          </div>
         ) : null}
       </div>
     </div>

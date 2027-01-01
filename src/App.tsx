@@ -873,7 +873,6 @@ export default function App() {
     {screen.kind === 'videos' ? (
       <Videos
         mysteryId={mystery.id}
-        isToday={!isManuallySelected}
         onBack={back}
         onPlay={trackVideoPlay}
         onEnd={finishVideo}

@@ -34,10 +34,10 @@ describe('Rosario en video', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /Rosario en video/ })[0])
     await act(() => vi.advanceTimersByTimeAsync(400))
     expect(window.location.pathname).toBe('/videos')
-    expect(screen.getByRole('heading', { name: /Hoy: Misterios Gozosos/ })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Misterios Gozosos' })).toBeTruthy()
     expect(container.querySelector('iframe')).toBeNull() // YouTube no se carga hasta tocar play
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reproducir Misterios Gozosos' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ver el video de los Misterios Gozosos' }))
     await act(() => vi.advanceTimersByTimeAsync(0))
     expect(container.querySelector('iframe')?.src).toContain(`/embed/${VIDEOS_ROSARIO.gozosos.id}?`)
 
@@ -58,6 +58,16 @@ describe('Rosario en video', () => {
     expect(gtag).toHaveBeenCalledWith('event', 'youtube_subscribe_click', expect.objectContaining({ subscribe_source: 'final_video' }))
     // La medición del rezo guiado queda igual.
     for (const name of ['rosary_start', 'rosary_complete']) expect(gtag).not.toHaveBeenCalledWith('event', name, expect.anything())
+  })
+
+  it('elegir otros misterios cambia la pintura sin arrancar el video', () => {
+    window.history.pushState({}, '', '/videos')
+    const { container } = render(<App />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ver el video de los Misterios Gozosos' }))
+    expect(container.querySelector('iframe')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Misterios Luminosos/ }))
+    expect(container.querySelector('iframe')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Ver el video de los Misterios Luminosos' })).toBeTruthy()
   })
 
   it('/videos se puede abrir directo y Volver lleva a la home', async () => {
